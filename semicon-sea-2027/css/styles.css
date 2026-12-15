@@ -63,8 +63,8 @@ section > h2, .detail > h2 { font-size: 18px; margin-bottom: 12px; }
 .center { text-align: center; }
 
 /* home */
-.hero { margin: -16px -16px 0; }
-.hero img { width: 100%; aspect-ratio: 2400 / 1056; object-fit: cover; }
+.hero { margin: -16px -16px 0; background: #000; }
+.hero img { width: 100%; height: auto; }
 @media (min-width: 752px) { .hero { margin: 0; } .hero img { border-radius: var(--radius); } }
 .hero-meta { padding: 18px 0 0; }
 .hero-meta h1 { font-size: 24px; }
