@@ -5,6 +5,11 @@
 */
 window.I18N = {
   en: {
+    installTitle: 'Add this app to your home screen',
+    installText: 'Open the event guide in one tap, even on weak venue Wi-Fi.',
+    installBtn: 'Install',
+    iosInstall: 'Tap the Share button in Safari, then choose "Add to Home Screen".',
+    notNow: 'Not now',
     home: 'Home',
     programme: 'Programme',
     speakers: 'Speakers',
@@ -53,6 +58,11 @@ window.I18N = {
   },
 
   ms: {
+    installTitle: 'Tambah aplikasi ini ke skrin utama',
+    installText: 'Buka panduan acara dengan satu ketikan, walaupun Wi-Fi di tempat acara lemah.',
+    installBtn: 'Pasang',
+    iosInstall: 'Ketik butang Kongsi di Safari, kemudian pilih "Tambah ke Skrin Utama".',
+    notNow: 'Bukan sekarang',
     home: 'Utama',
     programme: 'Program',
     speakers: 'Penceramah',
@@ -101,6 +111,11 @@ window.I18N = {
   },
 
   zh: {
+    installTitle: '将此应用添加到主屏幕',
+    installText: '一键打开活动指南，场馆网络不佳时也能使用。',
+    installBtn: '安装',
+    iosInstall: '在 Safari 中点击"分享"按钮，然后选择"添加到主屏幕"。',
+    notNow: '以后再说',
     home: '首页',
     programme: '议程',
     speakers: '演讲嘉宾',

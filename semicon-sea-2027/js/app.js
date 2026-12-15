@@ -12,8 +12,10 @@
   var state = {
     data: null,
     lang: readStore(LANG_KEY) || guessLang(),
-    bookmarks: parseJSON(readStore(BM_KEY)) || []
+    bookmarks: parseJSON(readStore(BM_KEY)) || [],
+    installEvent: null
   };
+  var INSTALL_KEY = 'ssea27:install-dismissed';
 
   var appEl = document.getElementById('app');
   var navEl = document.getElementById('bottom-nav');
@@ -227,6 +229,33 @@
     return groups;
   }
 
+  /* ---------- add to home screen ---------- */
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  // Android/Chrome: real "Install" button. iPhone/iPad: short instructions,
+  // because Safari has no install button of its own.
+  function installBanner() {
+    if (isStandalone() || readStore(INSTALL_KEY)) return '';
+    var body;
+    if (state.installEvent) {
+      body = '<p>' + esc(t('installText')) + '</p><div class="install-actions"><button type="button" class="btn" data-install>' + esc(t('installBtn')) + '</button>' +
+        '<button type="button" class="link-btn" data-install-dismiss>' + esc(t('notNow')) + '</button></div>';
+    } else if (isIOS()) {
+      body = '<p>' + esc(t('iosInstall')) + '</p><div class="install-actions"><button type="button" class="link-btn" data-install-dismiss>' + esc(t('notNow')) + '</button></div>';
+    } else {
+      return '';
+    }
+    return '<div class="install-card"><img src="assets/icon-192.png" alt="" width="52" height="52"><div><strong>' + esc(t('installTitle')) + '</strong>' + body + '</div></div>';
+  }
+
   /* ---------- pages ---------- */
 
   function pageHome() {
@@ -261,6 +290,7 @@
       (banner ? '<div class="hero"><img src="' + esc(banner) + '" alt="' + esc(cfg.eventName + ', ' + setting('event_dates') + ', ' + setting('venue_city')) + '"></div>' : '') +
       '<div class="hero-meta"><h1' + (banner ? ' class="sr-only"' : '') + '>' + esc(cfg.eventName) + '</h1><p>' + esc(setting('event_dates')) + ' · ' + esc(setting('venue_city')) + '</p>' +
       (register ? '<a class="btn" href="' + esc(register) + '" target="_blank" rel="noopener">' + esc(t('registerInterest')) + icon('external') + '</a>' : '') + '</div>' +
+      installBanner() +
       '<section><h2>' + esc(t('quickAccess')) + '</h2><div class="tile-grid">' + tileHtml + '</div></section>' +
       '<section><h2>' + esc(t('map')) + '</h2>' +
         (mapImg ? '<a class="map-card" href="#/map"><img src="' + esc(mapImg) + '" alt="' + esc(t('map')) + '" loading="lazy"></a>' : emptyState(t('comingSoon'))) +
@@ -561,6 +591,37 @@
     writeStore(BM_KEY, JSON.stringify(state.bookmarks));
     render(true);
   });
+
+  appEl.addEventListener('click', function (e) {
+    if (e.target.closest('[data-install]') && state.installEvent) {
+      var ev = state.installEvent;
+      state.installEvent = null;
+      ev.prompt();
+      ev.userChoice.then(function () { render(true); });
+      return;
+    }
+    if (e.target.closest('[data-install-dismiss]')) {
+      writeStore(INSTALL_KEY, '1');
+      render(true);
+    }
+  });
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    state.installEvent = e;
+    if (parseRoute().name === 'home') render(true);
+  });
+
+  window.addEventListener('appinstalled', function () {
+    state.installEvent = null;
+    render(true);
+  });
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) { console.warn('[sw]', err); });
+    });
+  }
 
   /* ---------- start ---------- */
 
