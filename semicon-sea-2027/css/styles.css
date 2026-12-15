@@ -204,6 +204,15 @@ section > .tier:first-of-type { margin-top: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 
+/* add to home screen card */
+.install-card { display: flex; gap: 14px; align-items: flex-start; margin-top: 22px; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--accent); }
+.install-card img { border-radius: 12px; flex: none; }
+.install-card strong { display: block; font-size: 15.5px; }
+.install-card p { margin: 4px 0 10px; color: #cfd8d3; font-size: 14px; }
+.install-actions { display: flex; gap: 14px; align-items: center; }
+.install-actions .btn { padding: 8px 18px; }
+.link-btn { color: var(--muted); font-size: 14px; font-weight: 600; padding: 6px 0; }
+
 /* bottom nav */
 .bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
