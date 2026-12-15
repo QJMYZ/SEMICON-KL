@@ -73,6 +73,18 @@ Columns ending in `_en`, `_ms` and `_zh` hold English, Bahasa Melayu and Chinese
 
 Images (speaker photos, logos, banner, floor plan) must be public `https://` links, or files placed in the `assets/` folder.
 
+## Add to Home Screen
+
+The app can be installed like a phone app, with its own icon, opening full screen.
+
+- Android (Chrome): an "Install" card appears on the home page. Tapping it adds the app to the home screen.
+- iPhone and iPad (Safari): the card explains how to do it: tap Share, then "Add to Home Screen".
+- Visitors who tap "Not now" won't see the card again on that phone.
+
+The icons are in `assets/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png`) plus `favicon.ico` in the main folder. To change the icon, replace those files with new ones of the same size and name. Phones that already installed the app may keep the old icon until it is removed and added again.
+
+`sw.js` lets the installed app open without internet. It always loads the latest version when online, so you don't need to change it when you update the app. This only works on the live https site (for example Vercel), not when opening the file directly.
+
 ## Changing the look
 
 - Colours: the variables at the top of `css/styles.css` (`--accent` is the highlight colour).
@@ -93,11 +105,14 @@ Images (speaker photos, logos, banner, floor plan) must be public `https://` lin
 
 ```
 index.html            page shell
+manifest.webmanifest  name, colours and icons for Add to Home Screen
+sw.js                 lets the installed app open offline
+favicon.ico           browser tab icon
 css/styles.css        styling
 js/config.js          settings (sheet ID, days, links)
 js/i18n.js            interface text in EN, BM, ZH
 js/data.js            reads the Google Sheet and caches it on the phone
 js/app.js             pages and navigation
 data/*.csv            sample data used until a sheet is connected
-assets/               placeholder banner, floor plan and icon
+assets/               banner, app icons and placeholder floor plan
 ```
