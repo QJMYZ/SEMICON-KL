@@ -1,0 +1,7 @@
+id,name,job_title_en,job_title_ms,job_title_zh,company,photo_url,bio_en,bio_ms,bio_zh,order
+sp01,Sample Speaker One,President,Presiden,总裁,Company Name,,Short speaker biography goes here. Replace this sample text in the Speakers tab of the Google Sheet.,,,1
+sp02,Sample Speaker Two,Guest of Honour,Tetamu Kehormat,主宾,Government Agency,,Short speaker biography goes here. Replace this sample text in the Speakers tab of the Google Sheet.,,,2
+sp03,Sample Speaker Three,Chief Executive Officer,Ketua Pegawai Eksekutif,首席执行官,Company Name,,Short speaker biography goes here. Replace this sample text in the Speakers tab of the Google Sheet.,,,3
+sp04,Sample Speaker Four,"Vice President, Operations","Naib Presiden, Operasi",运营副总裁,Company Name,,Short speaker biography goes here. Replace this sample text in the Speakers tab of the Google Sheet.,,,4
+sp05,Sample Speaker Five,"Director, Packaging Technology","Pengarah, Teknologi Pembungkusan",封装技术总监,Company Name,,Short speaker biography goes here. Replace this sample text in the Speakers tab of the Google Sheet.,,,5
+sp06,Sample Speaker Six,Head of Talent Development,Ketua Pembangunan Bakat,人才发展主管,Company Name,,Short speaker biography goes here. Replace this sample text in the Speakers tab of the Google Sheet.,,,6

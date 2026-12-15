@@ -1,0 +1,586 @@
+/*
+  SEMICON Southeast Asia 2027 event guide: pages and navigation.
+  Routes use the # part of the URL so the app works on any static host.
+*/
+(function () {
+  var cfg = window.APP_CONFIG;
+  var I18N = window.I18N;
+  var LOCALES = { en: 'en-GB', ms: 'ms-MY', zh: 'zh-CN' };
+  var LANG_KEY = 'ssea27:lang';
+  var BM_KEY = 'ssea27:bookmarks';
+
+  var state = {
+    data: null,
+    lang: readStore(LANG_KEY) || guessLang(),
+    bookmarks: parseJSON(readStore(BM_KEY)) || []
+  };
+
+  var appEl = document.getElementById('app');
+  var navEl = document.getElementById('bottom-nav');
+  var noticeEl = document.getElementById('notice');
+  var sheetEl = document.getElementById('sheet');
+  var backdropEl = document.getElementById('sheet-backdrop');
+
+  /* ---------- helpers ---------- */
+
+  function readStore(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function writeStore(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  function parseJSON(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+
+  function guessLang() {
+    var l = (navigator.language || 'en').toLowerCase();
+    if (l.indexOf('zh') === 0) return 'zh';
+    if (l.indexOf('ms') === 0) return 'ms';
+    return 'en';
+  }
+
+  function t(key) {
+    var dict = I18N[state.lang] || I18N.en;
+    var v = dict[key] !== undefined ? dict[key] : I18N.en[key];
+    if (typeof v === 'function') return v.apply(null, Array.prototype.slice.call(arguments, 1));
+    return v === undefined ? key : v;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Only allow http(s) links and relative paths from the sheet.
+  function safeUrl(u) {
+    u = String(u || '').trim();
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u)) return u;
+    if (/^[a-z0-9_\-./]+$/i.test(u) && u.indexOf('..') === -1) return u;
+    return '';
+  }
+
+  // Text in the current language, falling back to English.
+  // Works for columns named title_en / title_ms / title_zh or plain title.
+  function L(row, field) {
+    if (!row) return '';
+    return row[field + '_' + state.lang] || row[field + '_en'] || row[field] || '';
+  }
+
+  // Paragraph text from the sheet: keep line breaks, escape everything else.
+  function para(s) {
+    return esc(s).split(/\n{2,}/).map(function (p) {
+      return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+
+  function setting(key) {
+    var rows = (state.data && state.data.settings) || [];
+    var map = {};
+    rows.forEach(function (r) { if (r.key) map[r.key.trim()] = r.value; });
+    var langKey = key + '_' + state.lang;
+    return map[langKey] || (state.lang !== 'en' && cfg.defaults[langKey]) || map[key] || cfg.defaults[key] || '';
+  }
+
+  function splitIds(s) {
+    return String(s || '').split(/[;,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  function formatDay(date, opts) {
+    try {
+      var d = new Date(date + 'T00:00:00');
+      return new Intl.DateTimeFormat(LOCALES[state.lang] || 'en-GB', opts || { day: 'numeric', month: 'short' }).format(d);
+    } catch (e) { return date; }
+  }
+
+  function dayInfo(date) {
+    for (var i = 0; i < cfg.days.length; i++) if (cfg.days[i].date === date) return cfg.days[i];
+    return null;
+  }
+
+  function defaultDay() {
+    var today = new Date();
+    var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    return dayInfo(iso) ? iso : cfg.days[0].date;
+  }
+
+  function initials(name) {
+    return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
+  }
+
+  function sessions() {
+    return ((state.data && state.data.sessions) || []).slice().sort(function (a, b) {
+      return (a.day + a.start).localeCompare(b.day + b.start);
+    });
+  }
+  function speakers() { return (state.data && state.data.speakers) || []; }
+  function speakerById(id) { return speakers().filter(function (s) { return s.id === id; })[0]; }
+  function sessionById(id) { return sessions().filter(function (s) { return s.id === id; })[0]; }
+  function isSaved(id) { return state.bookmarks.indexOf(id) !== -1; }
+
+  /* ---------- icons ---------- */
+
+  var ICON_PATHS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    programme: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7 13.5h4M7 17h7"/>',
+    speakers: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/>',
+    exhibitors: '<path d="M3 9.5 4.5 4h15L21 9.5"/><path d="M3 9.5h18v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8M10 21v-5h4v5"/>',
+    sponsors: '<circle cx="12" cy="9" r="6"/><path d="m8.5 13.8-1.5 7.7 5-3 5 3-1.5-7.7"/>',
+    venue: '<path d="M12 21.5s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    schedule: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+    survey: '<rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5V2h6v1.5M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+    map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+    language: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.8 4 6 4 9.5s-1.4 6.7-4 9.5c-2.6-2.8-4-6-4-9.5s1.4-6.7 4-9.5z"/>',
+    back: '<path d="M15 5 8 12l7 7"/>',
+    external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+  };
+
+  function icon(name, cls) {
+    return '<svg class="icon ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICON_PATHS[name] || '') + '</svg>';
+  }
+
+  function bookmarkButton(id, withLabel) {
+    var on = isSaved(id);
+    var label = on ? t('saved') : t('save');
+    return '<button type="button" class="bm' + (on ? ' on' : '') + (withLabel ? ' bm-wide' : '') + '" data-bookmark="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>' +
+      (withLabel ? '<span>' + esc(label) + '</span>' : '') + '</button>';
+  }
+
+  function backLink(href) {
+    return '<a class="back" href="' + href + '">' + icon('back') + '<span>' + esc(t('back')) + '</span></a>';
+  }
+
+  /* ---------- shared pieces ---------- */
+
+  function dayTabs(base, current, withAll) {
+    var html = '<div class="tabs" role="tablist">';
+    if (withAll) {
+      var first = cfg.days[0].date, last = cfg.days[cfg.days.length - 1].date;
+      html += tab(base + '?day=all', current === 'all', t('all'), formatDay(first, { day: 'numeric' }) + '–' + formatDay(last));
+    }
+    cfg.days.forEach(function (d) {
+      html += tab(base + '?day=' + d.date, current === d.date, t('day', d.n), formatDay(d.date));
+    });
+    return html + '</div>';
+
+    function tab(href, active, label, sub) {
+      return '<a role="tab" aria-selected="' + active + '" class="tab' + (active ? ' active' : '') + '" href="' + href + '"><strong>' + esc(label) + '</strong><span>' + esc(sub) + '</span></a>';
+    }
+  }
+
+  function speakerNames(session) {
+    return splitIds(session.speaker_ids).map(function (id) {
+      var s = speakerById(id);
+      return s ? s.name : '';
+    }).filter(Boolean).join(', ');
+  }
+
+  function sessionRow(s, showDay) {
+    var names = speakerNames(s);
+    var meta = [s.room, L(s, 'track')].filter(Boolean).join(' · ');
+    var time = esc(s.start) + (s.end ? '<span>' + esc(s.end) + '</span>' : '');
+    var dayLabel = '';
+    if (showDay) {
+      var d = dayInfo(s.day);
+      dayLabel = '<div class="row-day">' + esc(d ? t('day', d.n) : '') + ' · ' + esc(formatDay(s.day)) + '</div>';
+    }
+    return '<li class="session-row">' +
+      '<a class="session-link" href="#/session/' + encodeURIComponent(s.id) + '">' +
+        '<div class="time">' + time + '</div>' +
+        '<div class="session-body">' + dayLabel +
+          '<div class="session-title">' + esc(L(s, 'title')) + '</div>' +
+          (meta ? '<div class="session-meta">' + esc(meta) + '</div>' : '') +
+          (names ? '<div class="session-speakers">' + esc(names) + '</div>' : '') +
+        '</div>' +
+      '</a>' + bookmarkButton(s.id) + '</li>';
+  }
+
+  function avatar(person, cls) {
+    var photo = safeUrl(person.photo_url || person.logo_url);
+    if (photo) return '<img class="' + cls + '" src="' + esc(photo) + '" alt="" loading="lazy">';
+    return '<div class="' + cls + ' initials" aria-hidden="true">' + esc(initials(person.name)) + '</div>';
+  }
+
+  function emptyState(text, extra) {
+    return '<div class="empty">' + '<p>' + esc(text) + '</p>' + (extra || '') + '</div>';
+  }
+
+  function sponsorLogo(sp) {
+    var url = safeUrl(sp.website);
+    var logo = safeUrl(sp.logo_url);
+    var inner = logo ? '<img src="' + esc(logo) + '" alt="' + esc(sp.name) + '" loading="lazy">' : '<span>' + esc(sp.name) + '</span>';
+    return url
+      ? '<a class="logo-tile" href="' + esc(url) + '" target="_blank" rel="noopener">' + inner + '</a>'
+      : '<div class="logo-tile">' + inner + '</div>';
+  }
+
+  function sponsorGroups() {
+    var list = ((state.data && state.data.sponsors) || []).slice().sort(function (a, b) {
+      return (parseFloat(a.order) || 999) - (parseFloat(b.order) || 999);
+    });
+    var groups = [];
+    var byTier = {};
+    list.forEach(function (sp) {
+      var tier = L(sp, 'tier') || t('sponsors');
+      if (!byTier[tier]) { byTier[tier] = []; groups.push({ tier: tier, items: byTier[tier] }); }
+      byTier[tier].push(sp);
+    });
+    return groups;
+  }
+
+  /* ---------- pages ---------- */
+
+  function pageHome() {
+    var survey = safeUrl(setting('survey_url'));
+    var tiles = [
+      { href: '#/programme', icon: 'programme', label: t('programme') },
+      { href: '#/speakers', icon: 'speakers', label: t('speakers') },
+      { href: '#/exhibitors', icon: 'exhibitors', label: t('exhibitors') },
+      { href: '#/sponsors', icon: 'sponsors', label: t('sponsors') },
+      { href: '#/venue', icon: 'venue', label: t('venue') },
+      { href: '#/my-schedule', icon: 'schedule', label: t('mySchedule') },
+      { href: survey, icon: 'survey', label: t('survey'), external: true, disabled: !survey },
+      { href: '#/map', icon: 'map', label: t('map') }
+    ];
+
+    var tileHtml = tiles.map(function (x) {
+      if (x.disabled) {
+        return '<div class="tile disabled" aria-disabled="true">' + icon(x.icon) + '<span>' + esc(x.label) + '</span><small>' + esc(t('comingSoon')) + '</small></div>';
+      }
+      return '<a class="tile" href="' + esc(x.href) + '"' + (x.external ? ' target="_blank" rel="noopener"' : '') + '>' + icon(x.icon) + '<span>' + esc(x.label) + '</span></a>';
+    }).join('');
+
+    var register = safeUrl(setting('register_url'));
+    var banner = safeUrl(setting('banner_image'));
+    var mapImg = safeUrl(setting('map_image'));
+
+    var sponsorHtml = sponsorGroups().map(function (g) {
+      return '<h3 class="tier">' + esc(g.tier) + '</h3><div class="logo-grid">' + g.items.map(sponsorLogo).join('') + '</div>';
+    }).join('') || emptyState(t('noSponsors'));
+
+    return '' +
+      (banner ? '<div class="hero"><img src="' + esc(banner) + '" alt="' + esc(cfg.eventName + ', ' + setting('event_dates') + ', ' + setting('venue_city')) + '"></div>' : '') +
+      '<div class="hero-meta"><h1' + (banner ? ' class="sr-only"' : '') + '>' + esc(cfg.eventName) + '</h1><p>' + esc(setting('event_dates')) + ' · ' + esc(setting('venue_city')) + '</p>' +
+      (register ? '<a class="btn" href="' + esc(register) + '" target="_blank" rel="noopener">' + esc(t('registerInterest')) + icon('external') + '</a>' : '') + '</div>' +
+      '<section><h2>' + esc(t('quickAccess')) + '</h2><div class="tile-grid">' + tileHtml + '</div></section>' +
+      '<section><h2>' + esc(t('map')) + '</h2>' +
+        (mapImg ? '<a class="map-card" href="#/map"><img src="' + esc(mapImg) + '" alt="' + esc(t('map')) + '" loading="lazy"></a>' : emptyState(t('comingSoon'))) +
+      '</section>' +
+      '<section><h2>' + esc(t('partners')) + '</h2>' + sponsorHtml + '</section>' +
+      footer();
+  }
+
+  function footer() {
+    return '<footer class="site-footer"><p>' + esc(t('followUs')) + '</p><div class="social">' +
+      cfg.social.map(function (s) { return '<a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.label) + '</a>'; }).join('') +
+      '</div></footer>';
+  }
+
+  function pageProgramme(q) {
+    var day = dayInfo(q.day) ? q.day : defaultDay();
+    var list = sessions().filter(function (s) { return s.day === day; });
+    return '<h1 class="page-title">' + esc(t('programme')) + '</h1>' +
+      dayTabs('#/programme', day, false) +
+      (list.length ? '<ul class="session-list">' + list.map(function (s) { return sessionRow(s); }).join('') + '</ul>' : emptyState(t('noSessions')));
+  }
+
+  function pageSession(id) {
+    var s = sessionById(id);
+    if (!s) return pageNotFound();
+    var d = dayInfo(s.day);
+    var spk = splitIds(s.speaker_ids).map(speakerById).filter(Boolean);
+    return backLink('#/programme?day=' + encodeURIComponent(s.day)) +
+      '<article class="detail">' +
+        (L(s, 'track') ? '<span class="chip">' + esc(L(s, 'track')) + '</span>' : '') +
+        '<h1>' + esc(L(s, 'title')) + '</h1>' +
+        '<ul class="facts">' +
+          '<li>' + icon('programme') + esc((d ? t('day', d.n) + ' · ' : '') + formatDay(s.day, { weekday: 'long', day: 'numeric', month: 'long' })) + '</li>' +
+          '<li>' + icon('clock') + esc(s.start + (s.end ? ' – ' + s.end : '')) + '</li>' +
+          (s.room ? '<li>' + icon('venue') + esc(s.room) + '</li>' : '') +
+        '</ul>' +
+        bookmarkButton(s.id, true) +
+        (L(s, 'description') ? '<div class="prose">' + para(L(s, 'description')) + '</div>' : '') +
+        (spk.length ? '<h2>' + esc(t('speakers')) + '</h2><ul class="people-list">' + spk.map(function (p) {
+          return '<li><a href="#/speaker/' + encodeURIComponent(p.id) + '">' + avatar(p, 'avatar sm') +
+            '<div><strong>' + esc(p.name) + '</strong><span>' + esc([L(p, 'job_title'), p.company].filter(Boolean).join(', ')) + '</span></div></a></li>';
+        }).join('') + '</ul>' : '') +
+      '</article>';
+  }
+
+  function pageSpeakers(q) {
+    var day = q.day && (q.day === 'all' || dayInfo(q.day)) ? q.day : 'all';
+    var list = speakers();
+    if (day !== 'all') {
+      var ids = {};
+      sessions().forEach(function (s) { if (s.day === day) splitIds(s.speaker_ids).forEach(function (id) { ids[id] = true; }); });
+      list = list.filter(function (p) { return ids[p.id]; });
+    }
+    list = list.slice().sort(function (a, b) {
+      return (parseFloat(a.order) || 999) - (parseFloat(b.order) || 999) || a.name.localeCompare(b.name);
+    });
+    return '<h1 class="page-title">' + esc(t('speakers')) + '</h1>' +
+      dayTabs('#/speakers', day, true) +
+      (list.length ? '<div class="speaker-grid">' + list.map(function (p) {
+        return '<a class="speaker-card" href="#/speaker/' + encodeURIComponent(p.id) + '">' + avatar(p, 'avatar') +
+          '<strong>' + esc(p.name) + '</strong><span>' + esc(L(p, 'job_title')) + '</span><span class="muted">' + esc(p.company) + '</span></a>';
+      }).join('') + '</div>' : emptyState(t('noSpeakers')));
+  }
+
+  function pageSpeaker(id) {
+    var p = speakerById(id);
+    if (!p) return pageNotFound();
+    var mine = sessions().filter(function (s) { return splitIds(s.speaker_ids).indexOf(p.id) !== -1; });
+    return backLink('#/speakers') +
+      '<article class="detail speaker-detail">' + avatar(p, 'avatar lg') +
+        '<h1>' + esc(p.name) + '</h1>' +
+        '<p class="subtitle">' + esc([L(p, 'job_title'), p.company].filter(Boolean).join(', ')) + '</p>' +
+        (L(p, 'bio') ? '<div class="prose">' + para(L(p, 'bio')) + '</div>' : '') +
+        (mine.length ? '<h2>' + esc(t('sessions')) + '</h2><ul class="session-list">' + mine.map(function (s) { return sessionRow(s, true); }).join('') + '</ul>' : '') +
+      '</article>';
+  }
+
+  function letterOf(name) {
+    var c = String(name || '').trim().charAt(0).toUpperCase();
+    return /[A-Z]/.test(c) ? c : '#';
+  }
+
+  function pageExhibitors(q) {
+    var all = ((state.data && state.data.exhibitors) || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var letters = ['#'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+    var present = {};
+    all.forEach(function (e) { present[letterOf(e.name)] = true; });
+    var current = q.letter && (q.letter === 'all' || letters.indexOf(q.letter) !== -1) ? q.letter : 'all';
+    var list = current === 'all' ? all : all.filter(function (e) { return letterOf(e.name) === current; });
+
+    var bar = '<div class="az" aria-label="' + esc(t('browseAZ')) + '">' +
+      '<a class="az-all' + (current === 'all' ? ' active' : '') + '" href="#/exhibitors?letter=all">' + esc(t('all')) + '</a>' +
+      letters.map(function (l) {
+        var cls = 'az-l' + (current === l ? ' active' : '') + (present[l] ? '' : ' none');
+        return present[l]
+          ? '<a class="' + cls + '" href="#/exhibitors?letter=' + encodeURIComponent(l) + '">' + l + '</a>'
+          : '<span class="' + cls + '" aria-disabled="true">' + l + '</span>';
+      }).join('') + '</div>';
+
+    var items = list.map(function (e) {
+      var site = safeUrl(e.website);
+      var meta = [e.booth ? t('booth') + ' ' + e.booth : '', e.country, L(e, 'category')].filter(Boolean).join(' · ');
+      return '<li><details class="exhibitor"><summary>' + avatar(e, 'logo-sm') +
+        '<div class="ex-main"><strong>' + esc(e.name) + '</strong>' + (meta ? '<span>' + esc(meta) + '</span>' : '') + '</div></summary>' +
+        '<div class="ex-more">' + (L(e, 'description') ? para(L(e, 'description')) : '') +
+        (site ? '<a class="link" href="' + esc(site) + '" target="_blank" rel="noopener">' + esc(t('website')) + icon('external') + '</a>' : '') +
+        '</div></details></li>';
+    }).join('');
+
+    return '<h1 class="page-title">' + esc(t('exhibitors')) + '</h1>' +
+      '<p class="section-label">' + esc(t('browseAZ')) + '</p>' + bar +
+      (list.length ? '<ul class="exhibitor-list">' + items + '</ul>' : emptyState(t('noExhibitors')));
+  }
+
+  function pageSponsors() {
+    var groups = sponsorGroups();
+    return '<h1 class="page-title">' + esc(t('sponsors')) + '</h1>' +
+      (groups.length ? groups.map(function (g) {
+        return '<section><h2 class="tier">' + esc(g.tier) + '</h2><div class="logo-grid">' + g.items.map(sponsorLogo).join('') + '</div></section>';
+      }).join('') : emptyState(t('noSponsors')));
+  }
+
+  function pageVenue() {
+    var rows = (state.data && state.data.venue) || [];
+    var sections = [];
+    var bySec = {};
+    rows.forEach(function (r) {
+      var key = r.section_en || r.section || '';
+      if (!bySec[key]) { bySec[key] = { title: L(r, 'section'), items: [] }; sections.push(bySec[key]); }
+      if (L(r, 'item')) bySec[key].items.push(L(r, 'item'));
+    });
+    var mapLink = safeUrl(setting('venue_map_link'));
+    return '<h1 class="page-title">' + esc(t('venue')) + '</h1>' +
+      '<div class="card venue-card"><h2>' + esc(setting('venue_name')) + '</h2><p>' + esc(setting('venue_city')) + '</p></div>' +
+      '<div class="card"><h3>' + esc(t('eventDates')) + '</h3><p>' + esc(setting('event_dates')) + '</p></div>' +
+      '<div class="card"><h3>' + esc(t('address')) + '</h3><p>' + esc(setting('venue_address')) + '</p>' +
+        (mapLink ? '<a class="link" href="' + esc(mapLink) + '" target="_blank" rel="noopener">' + esc(t('openInMaps')) + icon('external') + '</a>' : '') + '</div>' +
+      sections.map(function (s) {
+        return '<div class="card"><h3>' + esc(s.title) + '</h3><ul class="plain">' + s.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>';
+      }).join('');
+  }
+
+  function pageMySchedule() {
+    var saved = sessions().filter(function (s) { return isSaved(s.id); });
+    if (!saved.length) {
+      return '<h1 class="page-title">' + esc(t('mySchedule')) + '</h1>' +
+        '<div class="empty big">' + icon('schedule', 'empty-icon') + '<h2>' + esc(t('noSaved')) + '</h2><p>' + esc(t('noSavedHint')) + '</p>' +
+        '<a class="btn" href="#/programme">' + esc(t('browseProgramme')) + '</a></div>';
+    }
+    return '<h1 class="page-title">' + esc(t('mySchedule')) + '</h1>' +
+      cfg.days.map(function (d) {
+        var list = saved.filter(function (s) { return s.day === d.date; });
+        if (!list.length) return '';
+        return '<section><h2>' + esc(t('day', d.n)) + ' · ' + esc(formatDay(d.date, { weekday: 'short', day: 'numeric', month: 'short' })) + '</h2>' +
+          '<ul class="session-list">' + list.map(function (s) { return sessionRow(s); }).join('') + '</ul></section>';
+      }).join('');
+  }
+
+  function pageMap() {
+    var img = safeUrl(setting('map_image'));
+    return backLink('#/') + '<h1 class="page-title">' + esc(t('map')) + '</h1>' +
+      (img ? '<a class="map-full" href="' + esc(img) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="' + esc(t('map')) + '"></a><p class="muted center">' + esc(t('tapToZoom')) + '</p>'
+           : emptyState(t('comingSoon')));
+  }
+
+  function pageNotFound() {
+    return emptyState(t('notFound'), '<a class="btn" href="#/">' + esc(t('home')) + '</a>');
+  }
+
+  /* ---------- navigation ---------- */
+
+  function parseRoute() {
+    var hash = window.location.hash.replace(/^#/, '') || '/';
+    var parts = hash.split('?');
+    var path = parts[0];
+    var q = {};
+    (parts[1] || '').split('&').forEach(function (kv) {
+      if (!kv) return;
+      var p = kv.split('=');
+      q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+    });
+    var seg = path.split('/').filter(Boolean);
+    return { name: seg[0] || 'home', id: seg[1] ? decodeURIComponent(seg[1]) : '', q: q };
+  }
+
+  var NAV = [
+    { key: 'home', href: '#/', icon: 'home', label: 'home', match: ['home', 'map', 'sponsors', 'venue'] },
+    { key: 'programme', href: '#/programme', icon: 'programme', label: 'programme', match: ['programme', 'session'] },
+    { key: 'speakers', href: '#/speakers', icon: 'speakers', label: 'speakers', match: ['speakers', 'speaker'] },
+    { key: 'exhibitors', href: '#/exhibitors', icon: 'exhibitors', label: 'exhibitors', match: ['exhibitors'] },
+    { key: 'schedule', href: '#/my-schedule', icon: 'schedule', label: 'schedule', match: ['my-schedule'] }
+  ];
+
+  function renderNav(routeName) {
+    navEl.innerHTML = NAV.map(function (n) {
+      var active = n.match.indexOf(routeName) !== -1;
+      return '<a href="' + n.href + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + '>' + icon(n.icon) + '<span>' + esc(t(n.label)) + '</span></a>';
+    }).join('') +
+      '<button type="button" id="lang-btn">' + icon('language') + '<span>' + esc(t('language')) + '</span></button>';
+    document.getElementById('lang-btn').addEventListener('click', openLanguageSheet);
+  }
+
+  function renderNotice() {
+    var d = state.data;
+    var msg = '';
+    if (d && d.failed.length && !d.usingSample) msg = t('loadError');
+    else if (d && d.fromCache) msg = t('offline');
+    else if (d && d.usingSample) msg = t('sampleData');
+    if (msg) {
+      noticeEl.innerHTML = '<span>' + esc(msg) + '</span>' + (d.failed.length || d.fromCache ? ' <button type="button" id="retry">' + esc(t('retry')) + '</button>' : '');
+      noticeEl.hidden = false;
+      var r = document.getElementById('retry');
+      if (r) r.addEventListener('click', function () { load(true); });
+    } else {
+      noticeEl.hidden = true;
+    }
+  }
+
+  function render(keepScroll) {
+    var route = parseRoute();
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-Hans' : state.lang;
+    document.getElementById('brand').textContent = cfg.shortName;
+    renderNav(route.name);
+    renderNotice();
+
+    if (!state.data) {
+      appEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>' + esc(t('loading')) + '</p></div>';
+      return;
+    }
+
+    var html;
+    switch (route.name) {
+      case 'home': html = pageHome(); break;
+      case 'programme': html = pageProgramme(route.q); break;
+      case 'session': html = pageSession(route.id); break;
+      case 'speakers': html = pageSpeakers(route.q); break;
+      case 'speaker': html = pageSpeaker(route.id); break;
+      case 'exhibitors': html = pageExhibitors(route.q); break;
+      case 'sponsors': html = pageSponsors(); break;
+      case 'venue': html = pageVenue(); break;
+      case 'my-schedule': html = pageMySchedule(); break;
+      case 'map': html = pageMap(); break;
+      default: html = pageNotFound();
+    }
+    appEl.innerHTML = html;
+
+    var titles = { home: '', programme: 'programme', session: 'programme', speakers: 'speakers', speaker: 'speakers', exhibitors: 'exhibitors', sponsors: 'sponsors', venue: 'venue', 'my-schedule': 'mySchedule', map: 'map' };
+    document.title = (titles[route.name] ? t(titles[route.name]) + ' · ' : '') + cfg.eventName;
+
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
+
+  /* ---------- language sheet ---------- */
+
+  function openLanguageSheet() {
+    sheetEl.innerHTML = '<h2>' + esc(t('chooseLanguage')) + '</h2><ul class="lang-list">' +
+      cfg.languages.map(function (l) {
+        var on = l.code === state.lang;
+        return '<li><button type="button" data-lang="' + esc(l.code) + '" class="' + (on ? 'on' : '') + '" lang="' + esc(l.code) + '">' + esc(l.label) + (on ? icon('check') : '') + '</button></li>';
+      }).join('') + '</ul><button type="button" class="btn ghost" data-close>' + esc(t('close')) + '</button>';
+    sheetEl.setAttribute('aria-label', t('chooseLanguage'));
+    sheetEl.hidden = false;
+    backdropEl.hidden = false;
+    var first = sheetEl.querySelector('button.on') || sheetEl.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function closeSheet() {
+    sheetEl.hidden = true;
+    backdropEl.hidden = true;
+    var b = document.getElementById('lang-btn');
+    if (b) b.focus();
+  }
+
+  sheetEl.addEventListener('click', function (e) {
+    var langBtn = e.target.closest('[data-lang]');
+    if (langBtn) {
+      state.lang = langBtn.getAttribute('data-lang');
+      writeStore(LANG_KEY, state.lang);
+      closeSheet();
+      render(true);
+      return;
+    }
+    if (e.target.closest('[data-close]')) closeSheet();
+  });
+  backdropEl.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheetEl.hidden) closeSheet(); });
+
+  /* ---------- bookmarks ---------- */
+
+  appEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-bookmark]');
+    if (!btn) return;
+    e.preventDefault();
+    var id = btn.getAttribute('data-bookmark');
+    var i = state.bookmarks.indexOf(id);
+    if (i === -1) state.bookmarks.push(id); else state.bookmarks.splice(i, 1);
+    writeStore(BM_KEY, JSON.stringify(state.bookmarks));
+    render(true);
+  });
+
+  /* ---------- start ---------- */
+
+  function load(force) {
+    if (force) { state.data = null; render(true); }
+    return window.DataStore.loadAll().then(function (data) {
+      state.data = data;
+      render(true);
+    });
+  }
+
+  window.addEventListener('hashchange', function () { render(false); });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || !state.data) return;
+    if (Date.now() - state.data.loadedAt > cfg.refreshMinutes * 60000) {
+      window.DataStore.loadAll().then(function (data) { state.data = data; render(true); });
+    }
+  });
+
+  render(false);
+  load(false);
+})();
