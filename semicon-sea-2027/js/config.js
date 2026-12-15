@@ -12,7 +12,7 @@ window.APP_CONFIG = {
   // Paste the Google Sheet ID here. It is the long code in the sheet's URL:
   // https://docs.google.com/spreadsheets/d/THIS_PART_IS_THE_ID/edit
   // Leave it empty to show the sample data in the /data folder.
-  sheetId: '1SNDHr0GrJwYkcq0JSeLhYLMJco_UjG1i',
+  sheetId: '',
 
   // Tab names in the Google Sheet. Change these only if you rename the tabs.
   tabs: {
@@ -41,7 +41,7 @@ window.APP_CONFIG = {
   // Add _ms or _zh to a key in the sheet for a translated version
   // (for example venue_city_ms).
   defaults: {
-    banner_image: 'assets/banner.svg',
+    banner_image: 'assets/banner.png',
     map_image: 'assets/map-placeholder.svg',
     survey_url: '',
     register_url: 'https://www.semiconsea.org/',
