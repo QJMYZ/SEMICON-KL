@@ -12,7 +12,7 @@ window.APP_CONFIG = {
   // Paste the Google Sheet ID here. It is the long code in the sheet's URL:
   // https://docs.google.com/spreadsheets/d/THIS_PART_IS_THE_ID/edit
   // Leave it empty to show the sample data in the /data folder.
-  sheetId: '',
+  sheetId: 'https://docs.google.com/spreadsheets/d/1SNDHr0GrJwYkcq0JSeLhYLMJco_UjG1i/edit?usp=sharing&ouid=100824422931488587235&rtpof=true&sd=true',
 
   // Tab names in the Google Sheet. Change these only if you rename the tabs.
   tabs: {
