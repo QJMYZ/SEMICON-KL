@@ -93,7 +93,7 @@ section > h2, .detail > h2 { font-size: 18px; margin-bottom: 12px; }
 .map-card img, .map-full img { width: 100%; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
 .map-full { display: block; margin-bottom: 10px; }
 
-.tier { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 18px 0 10px; }
+.tier { font-size: 15px; font-weight: 650; color: var(--muted); margin: 22px 0 10px; }
 section > .tier:first-of-type { margin-top: 0; }
 .logo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .logo-tile {
