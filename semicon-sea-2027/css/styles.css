@@ -100,13 +100,17 @@ section > h2, .detail > h2 { font-size: 18px; margin-bottom: 12px; }
 
 .tier { font-size: 15px; font-weight: 650; color: var(--muted); margin: 22px 0 10px; }
 section > .tier:first-of-type { margin-top: 0; }
-.logo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.logo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Every logo box is exactly the same size; the logo shrinks to fit inside it. */
 .logo-tile {
-  background: #fff; color: #222; border-radius: 10px; aspect-ratio: 3 / 2;
-  display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center; font-size: 13px; font-weight: 600;
+  position: relative; width: 100%; aspect-ratio: 3 / 2; min-height: 0; overflow: hidden;
+  background: #fff; color: #222; border-radius: 10px; padding: 0; border: 0;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 12.5px; font-weight: 600; line-height: 1.25;
 }
-.logo-tile img { max-height: 100%; object-fit: contain; }
-button.logo-tile { width: 100%; cursor: pointer; font: inherit; color: #222; }
+.logo-tile img { position: absolute; inset: 12%; width: 76%; height: 76%; max-width: none; object-fit: contain; }
+.logo-tile span { padding: 0 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+button.logo-tile { cursor: pointer; font-family: inherit; }
 button.logo-tile:active { transform: scale(0.97); }
 
 .site-footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 14px; }
