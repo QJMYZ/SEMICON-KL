@@ -43,6 +43,8 @@ window.APP_CONFIG = {
   defaults: {
     banner_image: 'assets/banner.png',
     map_image: 'assets/map-placeholder.svg',
+    // Official interactive floor plan. Leave empty to show map_image instead.
+    live_map_url: 'https://expo.semi.org/southeastasia2027/Public/EventMap.aspx?ID=33543&ShAvailable=1',
     survey_url: '',
     register_url: 'https://www.semiconsea.org/',
     venue_name: 'Malaysia International Trade and Exhibition Centre (MITEC)',
