@@ -206,19 +206,21 @@
     return '<div class="empty">' + '<p>' + esc(text) + '</p>' + (extra || '') + '</div>';
   }
 
+  // Each logo is a button that opens a detail card (see openSponsorSheet).
   function sponsorLogo(sp) {
-    var url = safeUrl(sp.website);
     var logo = safeUrl(sp.logo_url);
-    var inner = logo ? '<img src="' + esc(logo) + '" alt="' + esc(sp.name) + '" loading="lazy">' : '<span>' + esc(sp.name) + '</span>';
-    return url
-      ? '<a class="logo-tile" href="' + esc(url) + '" target="_blank" rel="noopener">' + inner + '</a>'
-      : '<div class="logo-tile">' + inner + '</div>';
+    var inner = logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy">' : '<span>' + esc(sp.name) + '</span>';
+    return '<button type="button" class="logo-tile" data-sponsor="' + sp._idx + '" aria-label="' + esc(sp.name) + '">' + inner + '</button>';
+  }
+
+  function sortedSponsors() {
+    return ((state.data && state.data.sponsors) || []).slice().sort(function (a, b) {
+      return (parseFloat(a.order) || 999) - (parseFloat(b.order) || 999);
+    }).map(function (sp, i) { sp._idx = i; return sp; });
   }
 
   function sponsorGroups() {
-    var list = ((state.data && state.data.sponsors) || []).slice().sort(function (a, b) {
-      return (parseFloat(a.order) || 999) - (parseFloat(b.order) || 999);
-    });
+    var list = sortedSponsors();
     var groups = [];
     var byTier = {};
     list.forEach(function (sp) {
@@ -565,19 +567,53 @@
         var on = l.code === state.lang;
         return '<li><button type="button" data-lang="' + esc(l.code) + '" class="' + (on ? 'on' : '') + '" lang="' + esc(l.code) + '">' + esc(l.label) + (on ? icon('check') : '') + '</button></li>';
       }).join('') + '</ul><button type="button" class="btn ghost" data-close>' + esc(t('close')) + '</button>';
-    sheetEl.setAttribute('aria-label', t('chooseLanguage'));
-    sheetEl.hidden = false;
-    backdropEl.hidden = false;
+    showSheet(t('chooseLanguage'), sheetEl.innerHTML, document.getElementById('lang-btn'));
     var first = sheetEl.querySelector('button.on') || sheetEl.querySelector('button');
     if (first) first.focus();
+  }
+
+  var lastOpener = null;
+
+  function showSheet(label, html, opener, cls) {
+    lastOpener = opener || null;
+    sheetEl.className = 'sheet' + (cls ? ' ' + cls : '');
+    sheetEl.innerHTML = html;
+    sheetEl.setAttribute('aria-label', label);
+    sheetEl.hidden = false;
+    backdropEl.hidden = false;
+  }
+
+  // Sponsor detail card: big logo, name, tier and a Visit website button.
+  function openSponsorSheet(idx, opener) {
+    var sp = sortedSponsors()[idx];
+    if (!sp) return;
+    var logo = safeUrl(sp.logo_url);
+    var url = safeUrl(sp.website);
+    var tier = L(sp, 'tier');
+    showSheet(sp.name,
+      '<div class="sheet-handle" aria-hidden="true"></div>' +
+      '<button type="button" class="sheet-x" data-close aria-label="' + esc(t('close')) + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      '<div class="sponsor-logo-big">' + (logo ? '<img src="' + esc(logo) + '" alt="' + esc(sp.name) + '">' : '<span>' + esc(sp.name) + '</span>') + '</div>' +
+      '<h2 class="sponsor-name">' + esc(sp.name) + '</h2>' +
+      (tier ? '<p class="sponsor-tier">' + esc(tier) + '</p>' : '') +
+      (url ? '<a class="btn btn-block" href="' + esc(url) + '" target="_blank" rel="noopener">' + icon('external') + esc(t('website')) + '</a>' : ''),
+      opener, 'sponsor-sheet');
+    var focusEl = sheetEl.querySelector('.btn-block') || sheetEl.querySelector('.sheet-x');
+    if (focusEl) focusEl.focus();
   }
 
   function closeSheet() {
     sheetEl.hidden = true;
     backdropEl.hidden = true;
-    var b = document.getElementById('lang-btn');
-    if (b) b.focus();
+    var back = lastOpener && document.body.contains(lastOpener) ? lastOpener : document.getElementById('lang-btn');
+    lastOpener = null;
+    if (back) back.focus();
   }
+
+  appEl.addEventListener('click', function (e) {
+    var tile = e.target.closest('[data-sponsor]');
+    if (tile) openSponsorSheet(parseInt(tile.getAttribute('data-sponsor'), 10), tile);
+  });
 
   sheetEl.addEventListener('click', function (e) {
     var langBtn = e.target.closest('[data-lang]');
