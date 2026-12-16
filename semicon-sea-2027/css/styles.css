@@ -92,6 +92,11 @@ section > h2, .detail > h2 { font-size: 18px; margin-bottom: 12px; }
 
 .map-card img, .map-full img { width: 100%; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
 .map-full { display: block; margin-bottom: 10px; }
+.live-map { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: #fff; height: 420px; }
+.live-map.tall { height: calc(100vh - var(--top-h) - var(--nav-h) - 190px); min-height: 420px; }
+.live-map iframe { width: 100%; height: 100%; border: 0; display: block; }
+.map-actions { display: flex; justify-content: center; margin-top: 12px; }
+.small { font-size: 13px; margin-top: 8px; }
 
 .tier { font-size: 15px; font-weight: 650; color: var(--muted); margin: 22px 0 10px; }
 section > .tier:first-of-type { margin-top: 0; }
