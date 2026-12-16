@@ -5,6 +5,8 @@
 */
 window.I18N = {
   en: {
+    openFullMap: 'Open full map',
+    liveMapHint: 'Live floor plan from SEMI. Open the full map for easier zooming and booth search.',
     installTitle: 'Add this app to your home screen',
     installText: 'Open the event guide in one tap, even on weak venue Wi-Fi.',
     installBtn: 'Install',
@@ -58,6 +60,8 @@ window.I18N = {
   },
 
   ms: {
+    openFullMap: 'Buka peta penuh',
+    liveMapHint: 'Pelan lantai langsung daripada SEMI. Buka peta penuh untuk zum dan carian gerai yang lebih mudah.',
     installTitle: 'Tambah aplikasi ini ke skrin utama',
     installText: 'Buka panduan acara dengan satu ketikan, walaupun Wi-Fi di tempat acara lemah.',
     installBtn: 'Pasang',
@@ -111,6 +115,8 @@ window.I18N = {
   },
 
   zh: {
+    openFullMap: '打开完整平面图',
+    liveMapHint: 'SEMI 官方实时展区平面图。打开完整平面图可更方便地缩放和搜索展位。',
     installTitle: '将此应用添加到主屏幕',
     installText: '一键打开活动指南，场馆网络不佳时也能使用。',
     installBtn: '安装',
