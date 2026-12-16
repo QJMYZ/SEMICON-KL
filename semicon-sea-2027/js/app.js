@@ -281,6 +281,7 @@
     var register = safeUrl(setting('register_url'));
     var banner = safeUrl(setting('banner_image'));
     var mapImg = safeUrl(setting('map_image'));
+    var liveMap = safeUrl(setting('live_map_url'));
 
     var sponsorHtml = sponsorGroups().map(function (g) {
       return '<h3 class="tier">' + esc(g.tier) + '</h3><div class="logo-grid">' + g.items.map(sponsorLogo).join('') + '</div>';
@@ -293,7 +294,8 @@
       installBanner() +
       '<section><h2>' + esc(t('quickAccess')) + '</h2><div class="tile-grid">' + tileHtml + '</div></section>' +
       '<section><h2>' + esc(t('map')) + '</h2>' +
-        (mapImg ? '<a class="map-card" href="#/map"><img src="' + esc(mapImg) + '" alt="' + esc(t('map')) + '" loading="lazy"></a>' : emptyState(t('comingSoon'))) +
+        (liveMap ? liveMapEmbed(liveMap, 'live-map') :
+          mapImg ? '<a class="map-card" href="#/map"><img src="' + esc(mapImg) + '" alt="' + esc(t('map')) + '" loading="lazy"></a>' : emptyState(t('comingSoon'))) +
       '</section>' +
       '<section><h2>' + esc(t('partners')) + '</h2>' + sponsorHtml + '</section>' +
       footer();
@@ -449,11 +451,23 @@
       }).join('');
   }
 
+  // The official interactive floor plan, shown inside the app, with a button
+  // to open it on its own (easier to zoom, and a fallback if the site
+  // ever stops allowing it to be shown inside other pages).
+  function liveMapEmbed(url, cls) {
+    return '<div class="' + cls + '"><iframe src="' + esc(url) + '" title="' + esc(t('map')) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>' +
+      '<div class="map-actions"><a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(t('openFullMap')) + icon('external') + '</a></div>' +
+      '<p class="muted center small">' + esc(t('liveMapHint')) + '</p>';
+  }
+
   function pageMap() {
+    var live = safeUrl(setting('live_map_url'));
     var img = safeUrl(setting('map_image'));
-    return backLink('#/') + '<h1 class="page-title">' + esc(t('map')) + '</h1>' +
-      (img ? '<a class="map-full" href="' + esc(img) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="' + esc(t('map')) + '"></a><p class="muted center">' + esc(t('tapToZoom')) + '</p>'
-           : emptyState(t('comingSoon')));
+    var body;
+    if (live) body = liveMapEmbed(live, 'live-map tall');
+    else if (img) body = '<a class="map-full" href="' + esc(img) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="' + esc(t('map')) + '"></a><p class="muted center">' + esc(t('tapToZoom')) + '</p>';
+    else body = emptyState(t('comingSoon'));
+    return backLink('#/') + '<h1 class="page-title">' + esc(t('map')) + '</h1>' + body;
   }
 
   function pageNotFound() {
