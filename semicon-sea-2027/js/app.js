@@ -148,7 +148,7 @@
   }
 
   function backLink(href) {
-    return '<a class="back" href="' + href + '">' + icon('back') + '<span>' + esc(t('back')) + '</span></a>';
+    return '<a class="back" data-back href="' + href + '">' + icon('back') + '<span>' + esc(t('back')) + '</span></a>';
   }
 
   /* ---------- shared pieces ---------- */
@@ -165,7 +165,7 @@
     return html + '</div>';
 
     function tab(href, active, label, sub) {
-      return '<a role="tab" aria-selected="' + active + '" class="tab' + (active ? ' active' : '') + '" href="' + href + '"><strong>' + esc(label) + '</strong><span>' + esc(sub) + '</span></a>';
+      return '<a role="tab" data-replace aria-selected="' + active + '" class="tab' + (active ? ' active' : '') + '" href="' + href + '"><strong>' + esc(label) + '</strong><span>' + esc(sub) + '</span></a>';
     }
   }
 
@@ -432,11 +432,11 @@
     var list = current === 'all' ? all : all.filter(function (e) { return letterOf(e.name) === current; });
 
     var bar = '<div class="az" aria-label="' + esc(t('browseAZ')) + '">' +
-      '<a class="az-all' + (current === 'all' ? ' active' : '') + '" href="#/exhibitors?letter=all">' + esc(t('all')) + '</a>' +
+      '<a data-replace class="az-all' + (current === 'all' ? ' active' : '') + '" href="#/exhibitors?letter=all">' + esc(t('all')) + '</a>' +
       letters.map(function (l) {
         var cls = 'az-l' + (current === l ? ' active' : '') + (present[l] ? '' : ' none');
         return present[l]
-          ? '<a class="' + cls + '" href="#/exhibitors?letter=' + encodeURIComponent(l) + '">' + l + '</a>'
+          ? '<a data-replace class="' + cls + '" href="#/exhibitors?letter=' + encodeURIComponent(l) + '">' + l + '</a>'
           : '<span class="' + cls + '" aria-disabled="true">' + l + '</span>';
       }).join('') + '</div>';
 
@@ -571,7 +571,7 @@
     }
   }
 
-  function render(keepScroll) {
+  function render(keepScroll, animate) {
     var route = parseRoute();
     document.documentElement.lang = state.lang === 'zh' ? 'zh-Hans' : state.lang;
     document.getElementById('brand').textContent = cfg.shortName;
@@ -579,7 +579,9 @@
     renderNotice();
 
     if (!state.data) {
-      appEl.innerHTML = '<div class="loading"><div class="spinner"></div><p>' + esc(t('loading')) + '</p></div>';
+      appEl.innerHTML = '<div class="skeleton" aria-busy="true"><span class="sr-only">' + esc(t('loading')) + '</span>' +
+        '<div class="sk sk-hero"></div><div class="sk sk-line"></div><div class="sk sk-line short"></div><div class="sk-grid">' +
+        new Array(9).join('<div class="sk sk-tile"></div>') + '</div></div>';
       return;
     }
 
@@ -598,6 +600,7 @@
       default: html = pageNotFound();
     }
     appEl.innerHTML = html;
+    afterRender(animate);
 
     var titles = { home: '', programme: 'programme', session: 'programme', speakers: 'speakers', speaker: 'speakers', exhibitors: 'exhibitors', sponsors: 'sponsors', venue: 'venue', 'my-schedule': 'mySchedule', map: 'map' };
     document.title = (titles[route.name] ? t(titles[route.name]) + ' · ' : '') + cfg.eventName;
@@ -625,8 +628,14 @@
     sheetEl.className = 'sheet' + (cls ? ' ' + cls : '');
     sheetEl.innerHTML = html;
     sheetEl.setAttribute('aria-label', label);
+    sheetEl.style.transform = '';
+    backdropEl.style.opacity = '';
+    sheetEl.classList.remove('closing');
+    backdropEl.classList.remove('closing');
     sheetEl.hidden = false;
     backdropEl.hidden = false;
+    sheetEl.scrollTop = 0;
+    document.body.classList.add('sheet-open');
   }
 
   // Sponsor detail card: big logo, name, tier and a Visit website button.
@@ -648,12 +657,30 @@
     if (focusEl) focusEl.focus();
   }
 
-  function closeSheet() {
-    sheetEl.hidden = true;
-    backdropEl.hidden = true;
+  function closeSheet(fromDrag) {
+    if (sheetEl.hidden || sheetEl.classList.contains('closing')) return;
     var back = lastOpener && document.body.contains(lastOpener) ? lastOpener : document.getElementById('lang-btn');
     lastOpener = null;
-    if (back) back.focus();
+    function done() {
+      sheetEl.hidden = true;
+      backdropEl.hidden = true;
+      sheetEl.classList.remove('closing');
+      backdropEl.classList.remove('closing');
+      sheetEl.style.transform = '';
+      sheetEl.style.transition = '';
+      backdropEl.style.opacity = '';
+      document.body.classList.remove('sheet-open');
+      if (back) { try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }
+    }
+    if (reduceMotion) { done(); return; }
+    if (fromDrag === true) {
+      sheetEl.style.transition = 'transform 0.2s ease-in';
+      sheetEl.style.transform = 'translateY(105%)';
+    } else {
+      sheetEl.classList.add('closing');
+    }
+    backdropEl.classList.add('closing');
+    setTimeout(done, 200);
   }
 
   appEl.addEventListener('click', function (e) {
@@ -698,15 +725,38 @@
 
   /* ---------- bookmarks ---------- */
 
+  function setBookmark(id, on) {
+    var i = state.bookmarks.indexOf(id);
+    if (on && i === -1) state.bookmarks.push(id);
+    if (!on && i !== -1) state.bookmarks.splice(i, 1);
+    writeStore(BM_KEY, JSON.stringify(state.bookmarks));
+    if (parseRoute().name === 'my-schedule') { render(true); return; }
+    // Update the buttons where they are, so the page doesn't jump or flash.
+    appEl.querySelectorAll('[data-bookmark]').forEach(function (b) {
+      if (b.getAttribute('data-bookmark') !== id) return;
+      var label = on ? t('saved') : t('save');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      var svg = b.querySelector('svg');
+      if (svg) svg.setAttribute('fill', on ? 'currentColor' : 'none');
+      var span = b.querySelector('span');
+      if (span) span.textContent = label;
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    });
+  }
+
   appEl.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-bookmark]');
     if (!btn) return;
     e.preventDefault();
     var id = btn.getAttribute('data-bookmark');
-    var i = state.bookmarks.indexOf(id);
-    if (i === -1) state.bookmarks.push(id); else state.bookmarks.splice(i, 1);
-    writeStore(BM_KEY, JSON.stringify(state.bookmarks));
-    render(true);
+    var nowOn = !isSaved(id);
+    setBookmark(id, nowOn);
+    buzz();
+    if (nowOn) showToast(t('saved'));
+    else showToast(t('removed'), t('undo'), function () { setBookmark(id, true); });
   });
 
   appEl.addEventListener('click', function (e) {
@@ -742,6 +792,116 @@
     });
   }
 
+  /* ---------- feel: navigation, feedback, pop-ups ---------- */
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var navState = { id: null, depth: 0, mem: {}, replaceNext: false };
+  var lastY = 0;
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
+  window.addEventListener('scroll', function () { lastY = window.scrollY; }, { passive: true });
+
+  // Give every history entry an id, so going Back can return to the same
+  // scroll position, and the in-app Back button knows if there is a page to go back to.
+  function stampEntry(depth) {
+    var id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { history.replaceState({ ssea: id, depth: depth }, ''); } catch (e) { /* ignore */ }
+    navState.id = id; navState.depth = depth;
+  }
+  if (history.state && history.state.ssea) { navState.id = history.state.ssea; navState.depth = history.state.depth || 0; }
+  else stampEntry(0);
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    if (a.hasAttribute('data-back') && navState.depth > 0) {
+      e.preventDefault();
+      history.back();
+      return;
+    }
+    if (a.hasAttribute('data-replace')) {
+      e.preventDefault();
+      var href = a.getAttribute('href');
+      if (href === location.hash) return;
+      navState.replaceNext = true;
+      location.replace(href);
+      buzz();
+      return;
+    }
+    // Tapping the bottom-bar item for the page you are on scrolls to the top.
+    if (a.parentNode === navEl && a.classList.contains('active')) {
+      var here = location.hash || '#/';
+      if (a.getAttribute('href') === here) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }
+  });
+
+  function afterRender(animate) {
+    if (animate && !reduceMotion) {
+      appEl.classList.remove('page-enter');
+      void appEl.offsetWidth;
+      appEl.classList.add('page-enter');
+    }
+    // Fade images in once they have loaded instead of popping in.
+    appEl.querySelectorAll('img').forEach(function (img) {
+      if (img.complete && img.naturalWidth) img.classList.add('loaded');
+    });
+    // Keep the chosen day tab in view on narrow screens.
+    var tabs = appEl.querySelector('.tabs');
+    var active = tabs && tabs.querySelector('.active');
+    if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+  }
+  appEl.addEventListener('animationend', function (e) { if (e.target === appEl) appEl.classList.remove('page-enter'); });
+  appEl.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') e.target.classList.add('loaded'); }, true);
+  appEl.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') e.target.classList.add('loaded', 'broken'); }, true);
+
+  // A tiny vibration on Android when something is saved or switched.
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* ignore */ } }
+
+  var toastEl = document.createElement('div');
+  toastEl.className = 'toast';
+  toastEl.setAttribute('role', 'status');
+  toastEl.setAttribute('aria-live', 'polite');
+  document.body.appendChild(toastEl);
+  var toastTimer = null;
+
+  function showToast(msg, actionLabel, action) {
+    toastEl.innerHTML = '<span>' + esc(msg) + '</span>' + (actionLabel ? '<button type="button">' + esc(actionLabel) + '</button>' : '');
+    if (actionLabel) {
+      toastEl.querySelector('button').addEventListener('click', function () { hideToast(); action(); });
+    }
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, actionLabel ? 4000 : 2200);
+  }
+  function hideToast() { toastEl.classList.remove('show'); }
+
+  // Pop-ups slide down when you drag them from the top.
+  (function swipeToClose() {
+    var startY = 0, dy = 0, startT = 0, dragging = false;
+    sheetEl.addEventListener('touchstart', function (e) {
+      if (sheetEl.scrollTop > 0 || e.touches.length !== 1) return;
+      dragging = true; dy = 0; startY = e.touches[0].clientY; startT = Date.now();
+      sheetEl.style.transition = 'none';
+    }, { passive: true });
+    sheetEl.addEventListener('touchmove', function (e) {
+      if (!dragging) return;
+      dy = e.touches[0].clientY - startY;
+      if (dy < 0) { dy = 0; dragging = sheetEl.scrollTop === 0; }
+      sheetEl.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+      backdropEl.style.opacity = String(Math.max(0.2, 1 - dy / 400));
+    }, { passive: true });
+    sheetEl.addEventListener('touchend', function () {
+      if (!dragging) return;
+      dragging = false;
+      var fast = dy > 40 && (Date.now() - startT) < 250;
+      sheetEl.style.transition = '';
+      if (dy > 100 || fast) closeSheet(true);
+      else { sheetEl.style.transform = ''; backdropEl.style.opacity = ''; }
+    });
+  })();
+
   /* ---------- start ---------- */
 
   function load(force) {
@@ -752,7 +912,29 @@
     });
   }
 
-  window.addEventListener('hashchange', function () { render(false); });
+  window.addEventListener('hashchange', function () {
+    if (navState.id) navState.mem[navState.id] = lastY;
+    var st = history.state;
+    if (!(st && st.ssea)) stampEntry(navState.replaceNext ? navState.depth : navState.depth + 1);
+    st = history.state || {};
+    var revisit = st.ssea && navState.mem[st.ssea] !== undefined;
+    navState.id = st.ssea; navState.depth = st.depth || 0;
+
+    if (navState.replaceNext) {
+      // A day tab or letter was tapped: swap the list, keep the tabs in view.
+      navState.replaceNext = false;
+      render(true, false);
+      var title = appEl.querySelector('.page-title');
+      if (title) {
+        var top = title.getBoundingClientRect().top + window.scrollY - 60;
+        if (window.scrollY > top) window.scrollTo(0, top);
+      }
+      return;
+    }
+    render(true, true);
+    window.scrollTo(0, revisit ? navState.mem[navState.id] : 0);
+    try { appEl.focus({ preventScroll: true }); } catch (err) { /* older browsers */ }
+  });
 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !state.data) return;
