@@ -14,6 +14,7 @@ var SHELL = [
   './js/data.js',
   './js/app.js',
   './assets/banner.png',
+  './assets/semi-logo-white.png',
   './assets/icon-192.png',
   './manifest.webmanifest'
 ];
