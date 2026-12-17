@@ -5,6 +5,8 @@
 */
 window.I18N = {
   en: {
+    removed: 'Removed from My Schedule',
+    undo: 'Undo',
     iosStep1: 'Open this website in Safari on your iPhone.',
     iosStep2: 'Tap Share (the square with an upward arrow). Depending on your Safari layout, open the page menu first.',
     iosStep3: 'Choose Add to Home Screen, then tap Add. If Open as Web App appears, leave it on.',
@@ -71,6 +73,8 @@ window.I18N = {
   },
 
   ms: {
+    removed: 'Dibuang daripada Jadual Saya',
+    undo: 'Batal',
     iosStep1: 'Buka laman web ini dalam Safari di iPhone anda.',
     iosStep2: 'Ketik Kongsi (segi empat dengan anak panah ke atas). Bergantung pada susun atur Safari anda, buka menu halaman dahulu.',
     iosStep3: 'Pilih Tambah ke Skrin Utama, kemudian ketik Tambah. Jika Buka sebagai Aplikasi Web dipaparkan, biarkan ia dihidupkan.',
@@ -137,6 +141,8 @@ window.I18N = {
   },
 
   zh: {
+    removed: '已从我的日程中移除',
+    undo: '撤销',
     iosStep1: '在 iPhone 上用 Safari 打开本网站。',
     iosStep2: '点击"分享"（带向上箭头的方框）。根据您的 Safari 布局，可能需要先打开页面菜单。',
     iosStep3: '选择"添加到主屏幕"，然后点击"添加"。如出现"作为网页 App 打开"，请保持开启。',
