@@ -34,7 +34,9 @@ html { background: var(--bg); }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+/* Keyboard focus ring only on things you can press, never around whole pages */
+:focus { outline: none; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .icon { width: 22px; height: 22px; flex: none; }
 
@@ -69,7 +71,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 main { max-width: 720px; margin: 0 auto; padding: 16px 16px 32px; outline: none; }
 /* main gets focus after each page change (for screen readers); never draw a frame around it */
-main:focus, main:focus-visible { outline: none; box-shadow: none; }
+main, main:focus, main:focus-visible { outline: none !important; box-shadow: none !important; }
 
 h1, h2, h3 { line-height: 1.25; margin: 0; }
 section { margin-top: 28px; }
