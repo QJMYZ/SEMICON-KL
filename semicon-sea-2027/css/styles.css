@@ -124,11 +124,15 @@ button.logo-tile:active { transform: scale(0.97); }
 .social-btn .icon { width: 20px; height: 20px; }
 .a2hs-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; color: var(--muted); font-size: 14.5px; text-decoration: underline; text-underline-offset: 4px; padding: 6px 4px; }
 .a2hs-link .icon { width: 18px; height: 18px; }
-.a2hs-sheet { padding-top: 28px; }
-.a2hs-sheet img { border-radius: 14px; margin: 0 auto 14px; }
-.a2hs-sheet h2 { font-size: 18px; margin-bottom: 14px; }
-.a2hs-steps { text-align: left; margin: 0 0 18px; padding-left: 20px; color: #d6ded9; }
-.a2hs-steps li { margin-bottom: 10px; }
+.a2hs-sheet { padding-top: 22px; text-align: left; }
+.a2hs-sheet h2 { font-size: 18px; margin: 0 0 14px; text-align: center; }
+.a2hs-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.a2hs-tab { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 15px; }
+.a2hs-tab.on { border-color: var(--accent); color: var(--accent); background: rgba(63, 193, 201, 0.1); }
+.a2hs-steps { margin: 0 0 14px; padding-left: 22px; color: var(--text); font-weight: 600; font-size: 15px; line-height: 1.45; }
+.a2hs-steps li { margin-bottom: 12px; padding-left: 2px; }
+.a2hs-install { margin: 2px 0 14px; }
+.a2hs-note { margin: 0 0 4px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 
 /* tabs */
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px 4px; scrollbar-width: none; }
