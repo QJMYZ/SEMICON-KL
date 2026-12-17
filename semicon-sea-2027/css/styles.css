@@ -113,9 +113,22 @@ section > .tier:first-of-type { margin-top: 0; }
 button.logo-tile { cursor: pointer; font-family: inherit; }
 button.logo-tile:active { transform: scale(0.97); }
 
-.site-footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 14px; }
-.social { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin-top: 8px; }
-.social a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.site-footer { margin-top: 44px; padding: 28px 0 8px; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: 14px; }
+.org-label { margin: 0 0 12px; font-size: 13px; }
+.org-link { display: inline-block; }
+.org-logo { width: 132px; height: auto; margin: 0 auto; }
+.follow-label { margin: 26px 0 14px; }
+.social { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.social-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 6px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); color: var(--text); font-weight: 700; font-size: 13.5px; }
+.social-btn:active { background: var(--surface-2); }
+.social-btn .icon { width: 20px; height: 20px; }
+.a2hs-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; color: var(--muted); font-size: 14.5px; text-decoration: underline; text-underline-offset: 4px; padding: 6px 4px; }
+.a2hs-link .icon { width: 18px; height: 18px; }
+.a2hs-sheet { padding-top: 28px; }
+.a2hs-sheet img { border-radius: 14px; margin: 0 auto 14px; }
+.a2hs-sheet h2 { font-size: 18px; margin-bottom: 14px; }
+.a2hs-steps { text-align: left; margin: 0 0 18px; padding-left: 20px; color: #d6ded9; }
+.a2hs-steps li { margin-bottom: 10px; }
 
 /* tabs */
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px 4px; scrollbar-width: none; }
