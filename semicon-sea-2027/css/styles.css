@@ -399,3 +399,78 @@ body.sheet-open { overflow: hidden; }
 .map-open-text strong { display: block; font-size: 16.5px; }
 .map-open-text span { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.45; }
 .map-actions .btn-block { border-radius: 12px; }
+
+/* ---------- exhibition floor plan ---------- */
+.fm { position: relative; }
+.fm-view { position: relative; overflow: hidden; border-radius: var(--radius); background: #f4f6f5; border: 1px solid var(--line); touch-action: pan-y; user-select: none; -webkit-user-select: none; min-height: 180px; }
+.fm.fm-zoomed .fm-view, .fm-full .fm-view { touch-action: none; }
+.fm-content { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.fm-content.fm-anim { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fm-img { width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+main .fm-img { opacity: 1 !important; }
+.fm-layer { position: absolute; inset: 0; }
+.fm-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #55645d; font-size: 14px; }
+.fm-ready .fm-loading { display: none; }
+.fm-booth { position: absolute; padding: 0; border: 0; border-radius: calc(1px / var(--fm-s, 1)); background: rgba(63, 193, 201, 0.22); box-shadow: inset 0 0 0 calc(1px / var(--fm-s, 1)) rgba(11, 125, 132, 0.8); color: #063f43; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.fm-booth span { font-size: inherit; line-height: 1; white-space: nowrap; pointer-events: none; visibility: hidden; }
+.fm-labels .fm-booth span { visibility: visible; }
+.fm-booth:active { background: rgba(63, 193, 201, 0.5); }
+.fm-booth:focus-visible { outline: 2px solid #0b7d84; outline-offset: 1px; }
+.fm-booth.fm-hit { animation: boothPulse 0.6s ease-in-out 5 alternate; background: rgba(255, 196, 0, 0.75); box-shadow: inset 0 0 0 calc(2px / var(--fm-s, 1)) #b07d00; z-index: 1; }
+@keyframes boothPulse { from { background: rgba(255, 196, 0, 0.75); } to { background: rgba(255, 150, 0, 0.35); } }
+.fm-area { position: absolute; border: 0; outline: 1px dashed rgba(13, 17, 14, 0.35); outline-offset: 0; border-radius: calc(3px / var(--fm-s, 1)); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.fm-area span { font-size: 8px; font-weight: 700; color: #26312c; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; padding: 1px 2px; background: rgba(255, 255, 255, 0.75); border-radius: 2px; }
+.fm-controls { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.fm-btn { width: 40px; height: 40px; border-radius: 10px; background: rgba(13, 17, 14, 0.85); color: #fff; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.15); transition: transform 0.12s ease; }
+.fm-btn:active { transform: scale(0.92); }
+.fm-btn .icon { width: 20px; height: 20px; }
+.fm-expand { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; transition: transform 0.12s ease; }
+.fm-expand:active { transform: scale(0.95); }
+.fm-expand .icon { width: 18px; height: 18px; }
+.fm-hint { margin: 10px 0 0; }
+.fm-live { margin-top: 2px; font-size: 14.5px; }
+.ex-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.ex-actions .link .icon { width: 18px; height: 18px; }
+
+/* full screen floor plan */
+body.map-open { overflow: hidden; }
+.fm-overlay { position: fixed; inset: 0; z-index: 35; background: #0b0f0c; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); animation: fadeIn 0.2s ease; }
+.fm-overlay-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 16px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.fm-overlay-bar strong { font-size: 17px; }
+.fm-overlay .sheet-x { position: static; }
+.fm-overlay-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; }
+.fm-overlay-body.fm { position: relative; }
+.fm-full .fm-view { flex: 1; height: 100%; border-radius: 12px; }
+.fm-overlay-hint { margin: 0; padding: 6px 16px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+.fm-full .fm-controls { right: 20px; top: 20px; }
+
+/* booth details card */
+.booth-logo { height: 120px; }
+.booth-spacer { height: 36px; }
+.booth-meta { color: var(--muted); margin: 0 0 12px; font-size: 14.5px; }
+.booth-desc { text-align: left; color: #d6ded9; font-size: 14.5px; margin-bottom: 14px; }
+.booth-desc p { margin: 0 0 10px; }
+
+/* staff map position helper */
+.fme-wrap { position: relative; margin: 14px 0; border-radius: 8px; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair; background: #fff; }
+.fme-wrap img { width: 100%; display: block; pointer-events: none; opacity: 1 !important; }
+.fme-layer { position: absolute; inset: 0; pointer-events: none; }
+.fme-existing { position: absolute; border: 1px solid rgba(11, 125, 132, 0.8); background: rgba(63, 193, 201, 0.18); display: flex; align-items: center; justify-content: center; }
+.fme-existing.area { border-style: dashed; border-color: rgba(0, 0, 0, 0.4); background: none; }
+.fme-existing span { font-size: 9px; font-weight: 700; color: #063f43; }
+.fme-box { position: absolute; border: 2px solid #e0a100; background: rgba(255, 196, 0, 0.25); pointer-events: none; }
+.fme-values { font-size: 15px; }
+
+/* floor plan level tabs */
+.fm-floors { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 10px; scrollbar-width: none; }
+.fm-floors::-webkit-scrollbar { display: none; }
+.fm-floor { flex: none; padding: 9px 14px; min-height: 40px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-weight: 700; font-size: 13.5px; white-space: nowrap; transition: transform 0.12s ease; }
+.fm-floor.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fm-floor:active { transform: scale(0.96); }
+.fm-overlay > .fm-floors { padding: 10px 12px 0; margin: 0; }
+
+/* smaller buttons on the small map in the page, so more of the floor plan shows */
+.fm:not(.fm-full) .fm-controls { right: 8px; top: 8px; gap: 5px; }
+.fm:not(.fm-full) .fm-btn { width: 34px; height: 34px; border-radius: 9px; }
+.fm:not(.fm-full) .fm-btn .icon { width: 18px; height: 18px; }
+.fm:not(.fm-full) .fm-expand { right: 8px; bottom: 8px; padding: 7px 12px; font-size: 13px; }
