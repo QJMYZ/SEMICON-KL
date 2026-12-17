@@ -3,6 +3,8 @@ survey_url,
 register_url,https://www.semiconsea.org/
 banner_image,assets/banner.png
 map_image,assets/map-placeholder.svg
+map_label,Sample floor plan
+live_map_url,https://expo.semi.org/southeastasia2027/Public/EventMap.aspx?ID=33543&ShAvailable=1
 event_dates,25–27 May 2027
 event_dates_ms,25–27 Mei 2027
 event_dates_zh,2027年5月25日至27日
