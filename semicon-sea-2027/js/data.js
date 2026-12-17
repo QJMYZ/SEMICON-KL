@@ -107,7 +107,7 @@ window.DataStore = (function () {
       keys.forEach(function (k, i) {
         data[k] = results[i].rows;
         if (results[i].fromCache) fromCache = true;
-        if (results[i].missing) failed.push(k);
+        if (results[i].missing && (cfg.optionalTabs || []).indexOf(k) === -1) failed.push(k);
         if (results[i].error && window.console) console.warn('[data]', results[i].error.message);
       });
       data.fromCache = fromCache;

@@ -5,6 +5,15 @@
 */
 window.I18N = {
   en: {
+    expandMap: 'Expand map',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    resetView: 'Reset view',
+    showOnMap: 'Show on map',
+    tapBooth: 'Tap a booth to see who is there. Pinch, double-tap or use + and − to zoom.',
+    pinchToZoom: 'Pinch, double-tap or use + and − to zoom.',
+    semiLiveMap: 'SEMI online floor plan',
+    mapError: 'The floor plan could not be loaded.',
     liveMapTitle: 'Live floor plan',
     liveMapPhone: 'Find booths, halls and exhibitors on the official SEMICON SEA floor plan. Opens full screen.',
     removed: 'Removed from My Schedule',
@@ -75,6 +84,15 @@ window.I18N = {
   },
 
   ms: {
+    expandMap: 'Besarkan peta',
+    zoomIn: 'Zum masuk',
+    zoomOut: 'Zum keluar',
+    resetView: 'Set semula paparan',
+    showOnMap: 'Tunjuk pada peta',
+    tapBooth: 'Ketik gerai untuk melihat pempamer. Cubit, ketik dua kali atau guna + dan − untuk zum.',
+    pinchToZoom: 'Cubit, ketik dua kali atau guna + dan − untuk zum.',
+    semiLiveMap: 'Pelan lantai dalam talian SEMI',
+    mapError: 'Pelan lantai tidak dapat dimuatkan.',
     liveMapTitle: 'Pelan lantai langsung',
     liveMapPhone: 'Cari gerai, dewan dan pempamer pada pelan lantai rasmi SEMICON SEA. Dibuka dalam skrin penuh.',
     removed: 'Dibuang daripada Jadual Saya',
@@ -145,6 +163,15 @@ window.I18N = {
   },
 
   zh: {
+    expandMap: '放大地图',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    resetView: '重置视图',
+    showOnMap: '在地图上显示',
+    tapBooth: '点击展位查看参展商。双指缩放、双击或使用 + 和 − 按钮缩放。',
+    pinchToZoom: '双指缩放、双击或使用 + 和 − 按钮缩放。',
+    semiLiveMap: 'SEMI 在线平面图',
+    mapError: '无法加载平面图。',
     liveMapTitle: '实时展区平面图',
     liveMapPhone: '在 SEMICON SEA 官方平面图上查找展位、展馆和参展商。将以全屏打开。',
     removed: '已从我的日程中移除',

@@ -21,8 +21,12 @@ window.APP_CONFIG = {
     exhibitors: 'Exhibitors',
     sponsors: 'Sponsors',
     venue: 'Venue',
-    settings: 'Settings'
+    settings: 'Settings',
+    mapareas: 'MapAreas'
   },
+
+  // Tabs the app can do without. If one is missing from the sheet, no error is shown.
+  optionalTabs: ['mapareas'],
 
   // Optional: a full CSV link for a tab (from File > Share > Publish to web).
   // Only needed if you want to use "Publish to web" links instead of sheetId.
@@ -42,7 +46,10 @@ window.APP_CONFIG = {
   // (for example venue_city_ms).
   defaults: {
     banner_image: 'assets/banner.png',
-    map_image: 'assets/map-placeholder.svg',
+    map_image: 'https://expo.semi.org/southeastasia2027/images/booth/Map670Event189.gif',
+    map_label: 'Hall 1 – 4 · Level 1',
+    map_image_2: 'https://expo.semi.org/southeastasia2027/images/booth/Map671Event189.gif',
+    map_label_2: 'Hall 5 – 8 · Level 2',
     // Official interactive floor plan. Leave empty to show map_image instead.
     live_map_url: 'https://expo.semi.org/southeastasia2027/Public/EventMap.aspx?ID=33543&ShAvailable=1',
     survey_url: '',

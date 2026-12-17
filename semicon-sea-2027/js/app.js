@@ -295,10 +295,7 @@
       (register ? '<a class="btn" href="' + esc(register) + '" target="_blank" rel="noopener">' + esc(t('registerInterest')) + icon('external') + '</a>' : '') + '</div>' +
       installBanner() +
       '<section><h2>' + esc(t('quickAccess')) + '</h2><div class="tile-grid">' + tileHtml + '</div></section>' +
-      '<section><h2>' + esc(t('map')) + '</h2>' +
-        (liveMap ? liveMapEmbed(liveMap, 'live-map') :
-          mapImg ? '<a class="map-card" href="#/map"><img src="' + esc(mapImg) + '" alt="' + esc(t('map')) + '" loading="lazy"></a>' : emptyState(t('comingSoon'))) +
-      '</section>' +
+      '<section><h2>' + esc(t('map')) + '</h2>' + mapSection(false) + '</section>' +
       '<section><h2>' + esc(t('partners')) + '</h2>' + sponsorHtml + '</section>' +
       footer();
   }
@@ -424,7 +421,8 @@
   }
 
   function pageExhibitors(q) {
-    var all = ((state.data && state.data.exhibitors) || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var all = exhibitorRows().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var canMap = mapFloors().length > 0;
     var letters = ['#'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
     var present = {};
     all.forEach(function (e) { present[letterOf(e.name)] = true; });
@@ -446,8 +444,10 @@
       return '<li><details class="exhibitor"><summary>' + avatar(e, 'logo-sm') +
         '<div class="ex-main"><strong>' + esc(e.name) + '</strong>' + (meta ? '<span>' + esc(meta) + '</span>' : '') + '</div></summary>' +
         '<div class="ex-more">' + (L(e, 'description') ? para(L(e, 'description')) : '') +
-        (site ? '<a class="link" href="' + esc(site) + '" target="_blank" rel="noopener">' + esc(t('website')) + icon('external') + '</a>' : '') +
-        '</div></details></li>';
+        '<div class="ex-actions">' +
+          (canMap && hasCoords(e) ? '<button type="button" class="link" data-show-booth="' + esc(e._bid) + '">' + icon('map') + esc(t('showOnMap')) + '</button>' : '') +
+          (site ? '<a class="link" href="' + esc(site) + '" target="_blank" rel="noopener">' + esc(t('website')) + icon('external') + '</a>' : '') +
+        '</div></div></details></li>';
     }).join('');
 
     return '<h1 class="page-title">' + esc(t('exhibitors')) + '</h1>' +
@@ -528,13 +528,254 @@
   }
 
   function pageMap() {
+    return backLink('#/') + '<h1 class="page-title">' + esc(t('map')) + '</h1>' + mapSection(true);
+  }
+
+  /* ---------- exhibition floor plan ---------- */
+
+  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace('%', '')); return isFinite(n) ? n : NaN; }
+  function hasCoords(r) {
+    return isFinite(num(r.map_x)) && isFinite(num(r.map_y)) && num(r.map_w) > 0 && num(r.map_h) > 0;
+  }
+
+  // Exhibitors with a stable id each, so a booth on the map and a row in the list match up.
+  function exhibitorRows() {
+    return ((state.data && state.data.exhibitors) || []).map(function (e, i) { e._bid = 'b' + i; return e; });
+  }
+
+  // Floor plans: map_image (+ map_label) for the first floor, map_image_2 (+ map_label_2) and so on for more.
+  function mapFloors() {
+    var out = [];
+    for (var n = 1; n <= 4; n++) {
+      var sfx = n === 1 ? '' : '_' + n;
+      var img = safeUrl(setting('map_image' + sfx));
+      if (img) out.push({ n: n, image: img, label: setting('map_label' + sfx) || (t('map') + ' ' + n) });
+    }
+    return out;
+  }
+  function floorOf(r) { var f = parseInt(r.map_floor, 10); return f > 0 ? f : 1; }
+  function currentFloor() {
+    var fl = mapFloors();
+    if (!fl.length) return null;
+    return fl.filter(function (f) { return f.n === state.mapFloor; })[0] || fl[0];
+  }
+
+  function mapBooths(floorN) {
+    return exhibitorRows().filter(function (e) { return hasCoords(e) && floorOf(e) === floorN; }).map(function (e) {
+      return { id: e._bid, x: num(e.map_x), y: num(e.map_y), w: num(e.map_w), h: num(e.map_h),
+        label: e.booth || '', title: (e.booth ? t('booth') + ' ' + e.booth + ', ' : '') + e.name };
+    });
+  }
+
+  function mapAreas(floorN) {
+    return ((state.data && state.data.mapareas) || []).filter(function (a) { return hasCoords(a) && floorOf(a) === floorN; }).map(function (a) {
+      return { x: num(a.map_x), y: num(a.map_y), w: num(a.map_w), h: num(a.map_h), label: L(a, 'label') };
+    });
+  }
+
+  function floorTabs(cur) {
+    var fl = mapFloors();
+    if (fl.length < 2) return '';
+    return '<div class="fm-floors" role="tablist">' + fl.map(function (f) {
+      var on = f.n === cur.n;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="fm-floor' + (on ? ' on' : '') + '" data-fm-floor="' + f.n + '">' + esc(f.label) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  // The floor plan block used on the home page and on the Exhibition Map page.
+  function mapSection(tall) {
+    var cur = currentFloor();
     var live = safeUrl(setting('live_map_url'));
-    var img = safeUrl(setting('map_image'));
-    var body;
-    if (live) body = liveMapEmbed(live, 'live-map tall');
-    else if (img) body = '<a class="map-full" href="' + esc(img) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="' + esc(t('map')) + '"></a><p class="muted center">' + esc(t('tapToZoom')) + '</p>';
-    else body = emptyState(t('comingSoon'));
-    return backLink('#/') + '<h1 class="page-title">' + esc(t('map')) + '</h1>' + body;
+    if (!cur) return live ? liveMapEmbed(live, tall ? 'live-map tall' : 'live-map') : emptyState(t('comingSoon'));
+    var anyBooths = exhibitorRows().some(hasCoords);
+    return '<div class="fm-block">' + floorTabs(cur) + '<div class="fm-host' + (tall ? ' fm-host-tall' : '') + '" data-fm-host></div></div>' +
+      '<p class="muted small fm-hint">' + esc(anyBooths ? t('tapBooth') : t('pinchToZoom')) + '</p>' +
+      (live ? '<a class="link fm-live" href="' + esc(live) + '" target="_blank" rel="noopener">' + icon('external') + esc(t('semiLiveMap')) + '</a>' : '');
+  }
+
+  function mapLabels() {
+    return { map: t('map'), zoomIn: t('zoomIn'), zoomOut: t('zoomOut'), reset: t('resetView'), expand: t('expandMap'),
+      loading: t('loading'), error: t('mapError') };
+  }
+
+  var inlineMaps = [];
+  function mountMaps() {
+    inlineMaps.forEach(function (m) { m.destroy(); });
+    inlineMaps = [];
+    if (!window.FloorMap) return;
+    var cur = currentFloor();
+    if (!cur) return;
+    appEl.querySelectorAll('[data-fm-host]').forEach(function (host) {
+      var tall = host.classList.contains('fm-host-tall');
+      inlineMaps.push(window.FloorMap.create(host, {
+        image: cur.image, booths: mapBooths(cur.n), areas: mapAreas(cur.n), labels: mapLabels(), maxZoom: 10,
+        maxHeight: tall ? Math.max(300, window.innerHeight - 330) : Math.round(window.innerHeight * 0.6),
+        onBooth: function (id) { openBoothSheet(id, host); },
+        onExpand: function () { openMapOverlay(); }
+      }));
+    });
+  }
+
+  // Switching between floor plans (for example Level 1 and Level 2).
+  appEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fm-floor]');
+    if (!b) return;
+    state.mapFloor = parseInt(b.getAttribute('data-fm-floor'), 10);
+    appEl.querySelectorAll('[data-fm-floor]').forEach(function (x) {
+      var on = x === b || x.getAttribute('data-fm-floor') === b.getAttribute('data-fm-floor');
+      x.classList.toggle('on', on); x.setAttribute('aria-selected', on);
+    });
+    if (parseRoute().name === 'map-editor') { render(true); return; }
+    appEl.querySelectorAll('[data-fm-host]').forEach(function (h) {
+      var tall = h.classList.contains('fm-host-tall');
+      h.innerHTML = '';
+      h.className = 'fm-host' + (tall ? ' fm-host-tall' : '');
+    });
+    mountMaps();
+  });
+
+  // Full screen floor plan, opened by "Expand map" or "Show on map".
+  var overlayEl = null, overlayMap = null, overlayPushed = false;
+  function openMapOverlay(focusId) {
+    if (!window.FloorMap) return;
+    if (focusId) {
+      var fe = exhibitorRows().filter(function (x) { return x._bid === focusId; })[0];
+      if (fe) state.mapFloor = floorOf(fe);
+    }
+    var cur = currentFloor();
+    if (!cur) return;
+    if (overlayEl) closeMapOverlay(true);
+    overlayEl = document.createElement('div');
+    overlayEl.className = 'fm-overlay';
+    overlayEl.setAttribute('role', 'dialog');
+    overlayEl.setAttribute('aria-modal', 'true');
+    overlayEl.setAttribute('aria-label', t('map'));
+    overlayEl.innerHTML = '<div class="fm-overlay-bar"><strong>' + esc(t('map')) + '</strong>' +
+      '<button type="button" class="sheet-x fm-close" aria-label="' + esc(t('close')) + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+      floorTabs(cur) + '<div class="fm-overlay-body"></div><p class="fm-overlay-hint">' + esc(t('tapBooth')) + '</p>';
+    document.body.appendChild(overlayEl);
+    document.body.classList.add('map-open');
+    function makeOverlayMap(fl) {
+      var body = overlayEl.querySelector('.fm-overlay-body');
+      body.innerHTML = '';
+      body.className = 'fm-overlay-body';
+      overlayMap = window.FloorMap.create(body, {
+        full: true, image: fl.image, booths: mapBooths(fl.n), areas: mapAreas(fl.n), labels: mapLabels(), maxZoom: 10,
+        onBooth: function (id) { openBoothSheet(id, overlayEl.querySelector('.fm-close')); }
+      });
+    }
+    makeOverlayMap(cur);
+    if (focusId) overlayMap.focus(focusId);
+    overlayEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fm-floor]');
+      if (!b) return;
+      state.mapFloor = parseInt(b.getAttribute('data-fm-floor'), 10);
+      overlayEl.querySelectorAll('[data-fm-floor]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+      overlayMap.destroy();
+      makeOverlayMap(currentFloor());
+    });
+    overlayEl.querySelector('.fm-close').addEventListener('click', function () { closeMapOverlay(false); });
+    overlayEl.querySelector('.fm-close').focus();
+    // The phone's back button closes the full screen map instead of leaving the page.
+    try { history.pushState({ fmOverlay: true, ssea: navState.id, depth: navState.depth }, ''); overlayPushed = true; } catch (e) { overlayPushed = false; }
+  }
+
+  function closeMapOverlay(fromHistory) {
+    if (!overlayEl) return;
+    if (!sheetEl.hidden) closeSheet();
+    overlayMap.destroy();
+    overlayEl.remove();
+    overlayEl = null; overlayMap = null;
+    document.body.classList.remove('map-open');
+    if (!fromHistory && overlayPushed) { overlayPushed = false; history.back(); }
+    overlayPushed = false;
+  }
+
+  window.addEventListener('popstate', function () {
+    if (overlayEl && !(history.state && history.state.fmOverlay)) closeMapOverlay(true);
+  });
+
+  // Booth details, shown when a booth on the floor plan is tapped.
+  function openBoothSheet(id, opener) {
+    var e = exhibitorRows().filter(function (x) { return x._bid === id; })[0];
+    if (!e) return;
+    var logo = safeUrl(e.logo_url);
+    var site = safeUrl(e.website);
+    var meta = [e.country, L(e, 'category')].filter(Boolean).join(' · ');
+    showSheet(e.name,
+      '<div class="sheet-handle" aria-hidden="true"></div>' +
+      '<button type="button" class="sheet-x" data-close aria-label="' + esc(t('close')) + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      (logo ? '<div class="sponsor-logo-big booth-logo"><img src="' + esc(logo) + '" alt="' + esc(e.name) + '"></div>' : '<div class="booth-spacer"></div>') +
+      (e.booth ? '<p class="sponsor-tier">' + esc(t('booth') + ' ' + e.booth) + '</p>' : '') +
+      '<h2 class="sponsor-name">' + esc(e.name) + '</h2>' +
+      (meta ? '<p class="booth-meta">' + esc(meta) + '</p>' : '') +
+      (L(e, 'description') ? '<div class="booth-desc">' + para(L(e, 'description')) + '</div>' : '') +
+      (site ? '<a class="btn btn-block" href="' + esc(site) + '" target="_blank" rel="noopener">' + icon('external') + esc(t('website')) + '</a>' : ''),
+      opener, 'sponsor-sheet');
+    var x = sheetEl.querySelector('.btn-block') || sheetEl.querySelector('.sheet-x');
+    if (x) x.focus();
+  }
+
+  appEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-show-booth]');
+    if (b) { e.preventDefault(); openMapOverlay(b.getAttribute('data-show-booth')); }
+  });
+
+  // Staff helper at #/map-editor: drag a box over a booth to get its position numbers.
+  function pageMapEditor() {
+    var cur = currentFloor();
+    var img = cur ? cur.image : '';
+    return backLink('#/') + '<h1 class="page-title">Map position helper</h1>' +
+      '<p class="muted">For staff. Drag a box over a booth (or an area such as Registration) on the floor plan. ' +
+      'Then press Copy and paste into the <strong>map_x</strong> cell of that row in the Google Sheet. ' +
+      'The four numbers fill map_x, map_y, map_w and map_h. Easiest on a computer.</p>' +
+      (cur ? floorTabs(cur) + '<p class="muted small">Floor: <strong>map_floor ' + cur.n + '</strong> (' + esc(cur.label) + ')</p>' : '') +
+      (img ? '<div class="fme-wrap"><img src="' + esc(img) + '" alt="Floor plan" draggable="false"><div class="fme-layer"></div><div class="fme-box" hidden></div></div>' +
+        '<div class="card fme-out"><h3>Position</h3><p class="fme-values">Drag on the floor plan to draw a box.</p>' +
+        '<button type="button" class="btn" data-fme-copy>Copy for Google Sheet</button></div>'
+        : emptyState('Add a floor plan picture in the map_image row of the Settings tab first.'));
+  }
+
+  function mountMapEditor() {
+    var wrap = appEl.querySelector('.fme-wrap');
+    if (!wrap) return;
+    var box = wrap.querySelector('.fme-box');
+    var out = appEl.querySelector('.fme-values');
+    var layer = wrap.querySelector('.fme-layer');
+    var cur = currentFloor();
+    layer.innerHTML = mapBooths(cur.n).map(function (b) {
+      return '<div class="fme-existing" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;height:' + b.h + '%"><span>' + esc(b.label) + '</span></div>';
+    }).join('') + mapAreas(cur.n).map(function (a) {
+      return '<div class="fme-existing area" style="left:' + a.x + '%;top:' + a.y + '%;width:' + a.w + '%;height:' + a.h + '%"><span>' + esc(a.label) + '</span></div>';
+    }).join('');
+    var start = null, vals = null;
+    function pct(e) {
+      var r = wrap.getBoundingClientRect();
+      return { x: Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)), y: Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) };
+    }
+    function r2(n) { return Math.round(n * 100) / 100; }
+    wrap.addEventListener('pointerdown', function (e) { start = pct(e); try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } e.preventDefault(); });
+    wrap.addEventListener('pointermove', function (e) {
+      if (!start) return;
+      var p = pct(e);
+      vals = { x: r2(Math.min(start.x, p.x)), y: r2(Math.min(start.y, p.y)), w: r2(Math.abs(p.x - start.x)), h: r2(Math.abs(p.y - start.y)) };
+      box.hidden = false;
+      box.style.cssText = 'left:' + vals.x + '%;top:' + vals.y + '%;width:' + vals.w + '%;height:' + vals.h + '%';
+      out.innerHTML = 'map_x <strong>' + vals.x + '</strong> · map_y <strong>' + vals.y + '</strong> · map_w <strong>' + vals.w + '</strong> · map_h <strong>' + vals.h + '</strong>';
+    });
+    wrap.addEventListener('pointerup', function () { start = null; });
+    appEl.querySelector('[data-fme-copy]').addEventListener('click', function () {
+      if (!vals) { showToast('Draw a box first'); return; }
+      var text = [vals.x, vals.y, vals.w, vals.h].join('\t');
+      function done() { showToast('Copied. Paste into the map_x cell.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+      function fallback() {
+        var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (err) { showToast(text); }
+        ta.remove();
+      }
+    });
   }
 
   function pageNotFound() {
@@ -618,6 +859,7 @@
       case 'venue': html = pageVenue(); break;
       case 'my-schedule': html = pageMySchedule(); break;
       case 'map': html = pageMap(); break;
+      case 'map-editor': html = pageMapEditor(); break;
       default: html = pageNotFound();
     }
     appEl.innerHTML = html;
@@ -742,7 +984,11 @@
     if (e.target.closest('[data-close]')) closeSheet();
   });
   backdropEl.addEventListener('click', closeSheet);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheetEl.hidden) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!sheetEl.hidden) closeSheet();
+    else if (overlayEl) closeMapOverlay(false);
+  });
 
   /* ---------- bookmarks ---------- */
 
@@ -872,6 +1118,8 @@
     var tabs = appEl.querySelector('.tabs');
     var active = tabs && tabs.querySelector('.active');
     if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+    mountMaps();
+    mountMapEditor();
   }
   appEl.addEventListener('animationend', function (e) { if (e.target === appEl) appEl.classList.remove('page-enter'); });
   appEl.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') e.target.classList.add('loaded'); }, true);
