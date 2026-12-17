@@ -135,7 +135,7 @@ button.logo-tile:active { transform: scale(0.97); }
 .a2hs-note { margin: 0 0 4px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 
 /* tabs */
-.tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px 4px; scrollbar-width: none; }
+.tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 8px 16px; scrollbar-width: none; position: sticky; top: var(--top-h); z-index: 6; background: var(--bg); scroll-behavior: smooth; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
   flex: none; min-width: 84px; padding: 8px 14px; border-radius: 12px;
@@ -149,7 +149,7 @@ button.logo-tile:active { transform: scale(0.97); }
 /* sessions */
 .session-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .session-row { display: flex; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.session-link { flex: 1; display: flex; gap: 14px; padding: 14px 0 14px 14px; min-width: 0; }
+.session-link { flex: 1; display: flex; gap: 14px; padding: 14px 0 14px 14px; min-width: 0; border-radius: var(--radius) 0 0 var(--radius); }
 .time { flex: none; width: 52px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
 .time span { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
 .session-body { min-width: 0; }
@@ -280,3 +280,82 @@ button.logo-tile:active { transform: scale(0.97); }
 
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+
+/* ---------- feel: touch feedback, motion, pop-ups ---------- */
+* { -webkit-tap-highlight-color: transparent; }
+a, button, summary, label { touch-action: manipulation; }
+
+.tile, .session-row, .session-link, .speaker-card, .exhibitor, .exhibitor summary, .tab, .az a, .btn, .people-list a,
+.social-btn, .lang-list button, .logo-tile, .bm, .back, .a2hs-tab, .map-card, .sheet-x, .link-btn, .a2hs-link {
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.tile:active, .speaker-card:active, .btn:active, .social-btn:active, .a2hs-tab:active, .lang-list button:active,
+.people-list a:active, .tab:active, .az a:active, .sheet-x:active, .map-card:active { transform: scale(0.96); }
+.session-link:active, .exhibitor summary:active { background: rgba(255, 255, 255, 0.05); }
+.back:active, .link-btn:active, .a2hs-link:active { opacity: 0.6; }
+@media (hover: hover) {
+  .tile:hover, .speaker-card:hover, .session-row:hover, .exhibitor:hover, .people-list a:hover { border-color: #3d4b43; }
+  .social-btn:hover { border-color: rgba(255, 255, 255, 0.45); }
+  .btn:hover { filter: brightness(1.06); }
+}
+
+/* bottom bar: pill behind the active icon, press feedback */
+.bottom-nav .icon { box-sizing: content-box; padding: 3px 12px; border-radius: 999px; transition: background-color 0.2s ease, transform 0.12s ease; }
+.bottom-nav .active .icon { background: rgba(63, 193, 201, 0.16); }
+.bottom-nav a:active .icon, .bottom-nav button:active .icon { transform: scale(0.88); }
+
+/* bookmark pops when tapped */
+.bm.pop .icon { animation: pop 0.3s ease; }
+@keyframes pop { 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* new page slides in gently */
+.page-enter { animation: pageIn 0.22s ease-out; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* images fade in instead of popping in */
+main img { transition: opacity 0.25s ease; }
+main img:not(.loaded) { opacity: 0; }
+main img.broken { visibility: hidden; }
+
+/* exhibitor rows show an arrow that turns when opened */
+.exhibitor summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.2s ease; }
+.exhibitor[open] summary::after { transform: rotate(-135deg); }
+.exhibitor[open] .ex-more { animation: pageIn 0.18s ease-out; }
+
+/* pop-ups slide up, fade the page behind, and lock it while open */
+body.sheet-open { overflow: hidden; }
+.sheet { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; animation: sheetIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); transition: transform 0.2s ease; will-change: transform; }
+.sheet.closing { animation: sheetOut 0.2s ease-in forwards; }
+.sheet-backdrop { animation: fadeIn 0.2s ease; transition: opacity 0.2s ease; }
+.sheet-backdrop.closing { animation: fadeOut 0.2s ease forwards; }
+@keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheetOut { to { transform: translateY(100%); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+.sheet:not(.sponsor-sheet)::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 99px; background: #4a554e; margin: -6px auto 14px; }
+
+/* small message at the bottom, e.g. "Saved to My Schedule" */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); z-index: 60;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 16px; max-width: calc(100% - 32px);
+  background: #e9efeb; color: #0d110e; padding: 11px 16px; border-radius: 12px; font-size: 14.5px; font-weight: 600;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); transition: transform 0.22s ease, opacity 0.22s ease;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.toast button { color: #0b7d84; font-weight: 700; padding: 2px 0; white-space: nowrap; }
+
+/* skeleton shown while the event info loads */
+.skeleton { padding-top: 4px; }
+.sk { background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; border-radius: var(--radius); }
+.sk-hero { height: 90px; margin: -16px -16px 18px; border-radius: 0; }
+.sk-line { height: 22px; width: 70%; margin-bottom: 10px; }
+.sk-line.short { width: 40%; margin-bottom: 26px; }
+.sk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.sk-tile { height: 92px; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
