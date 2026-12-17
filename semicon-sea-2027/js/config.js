@@ -56,11 +56,13 @@ window.APP_CONFIG = {
     event_dates_zh: '2027年5月25日至27日'
   },
 
+  // Footer: "Organized by" logo and social buttons.
+  organiserLogo: 'assets/semi-logo-white.png',
+  organiserUrl: 'https://www.semi.org/sea',
   social: [
-    { label: 'SEMI SEA', url: 'https://www.semi.org/sea' },
-    { label: 'LinkedIn', url: 'https://www.linkedin.com/company/sea-semi/' },
-    { label: 'Facebook', url: 'https://www.facebook.com/SEMISEA/' },
-    { label: 'Instagram', url: 'https://www.instagram.com/semi_southeastasia/' }
+    { label: 'LinkedIn', icon: 'linkedin', url: 'https://www.linkedin.com/company/sea-semi/' },
+    { label: 'Facebook', icon: 'facebook', url: 'https://www.facebook.com/SEMISEA/' },
+    { label: 'Instagram', icon: 'instagram', url: 'https://www.instagram.com/semi_southeastasia/' }
   ],
 
   languages: [
