@@ -73,6 +73,21 @@ Columns ending in `_en`, `_ms` and `_zh` hold English, Bahasa Melayu and Chinese
 
 Images (speaker photos, logos, banner, floor plan) must be public `https://` links, or files placed in the `assets/` folder.
 
+## Exhibition floor plan
+
+The home page and the Exhibition Map page show an interactive floor plan, like the SEMIEXPO Viet Nam app:
+tap a booth to see the exhibitor, zoom with + and −, pinch or double-tap, drag to move around,
+and Expand map for full screen. Each exhibitor in the list also has a Show on map button.
+
+The app comes set up with SEMI's two official KL floor plans (Hall 1 – 4 · Level 1 and Hall 5 – 8 · Level 2), loaded straight from expo.semi.org, with tabs to switch between them.
+
+- Booth positions come from the Exhibitors tab: `map_floor` (1 or 2) and `map_x`, `map_y`, `map_w`, `map_h` (in % of the floor plan picture).
+- To change a floor plan picture or its name, add `map_image`, `map_label`, `map_image_2` and `map_label_2` rows to the Settings tab.
+- To place a booth by hand, open `your-app-link/#/map-editor` on a computer, drag a box over the booth, press Copy, and paste into the `map_x` cell.
+- Optional: the MapAreas tab adds labels such as Entrance or Registration, placed the same way (with `map_floor`).
+
+If SEMI moves booths or adds exhibitors, the positions need refreshing from SEMI's online floor plan.
+
 ## Add to Home Screen
 
 The app can be installed like a phone app, with its own icon, opening full screen.
