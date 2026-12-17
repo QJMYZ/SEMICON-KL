@@ -5,6 +5,8 @@
 */
 window.I18N = {
   en: {
+    liveMapTitle: 'Live floor plan',
+    liveMapPhone: 'Find booths, halls and exhibitors on the official SEMICON SEA floor plan. Opens full screen.',
     removed: 'Removed from My Schedule',
     undo: 'Undo',
     iosStep1: 'Open this website in Safari on your iPhone.',
@@ -73,6 +75,8 @@ window.I18N = {
   },
 
   ms: {
+    liveMapTitle: 'Pelan lantai langsung',
+    liveMapPhone: 'Cari gerai, dewan dan pempamer pada pelan lantai rasmi SEMICON SEA. Dibuka dalam skrin penuh.',
     removed: 'Dibuang daripada Jadual Saya',
     undo: 'Batal',
     iosStep1: 'Buka laman web ini dalam Safari di iPhone anda.',
@@ -141,6 +145,8 @@ window.I18N = {
   },
 
   zh: {
+    liveMapTitle: '实时展区平面图',
+    liveMapPhone: '在 SEMICON SEA 官方平面图上查找展位、展馆和参展商。将以全屏打开。',
     removed: '已从我的日程中移除',
     undo: '撤销',
     iosStep1: '在 iPhone 上用 Safari 打开本网站。',
