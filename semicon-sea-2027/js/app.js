@@ -303,10 +303,49 @@
       footer();
   }
 
+  var BRAND_ICONS = {
+    linkedin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="5" r="2.2"/><rect x="3" y="9" width="4.2" height="12" rx="0.6"/><path d="M10 9h4v1.8c.7-1.2 2.1-2.1 4-2.1 3.4 0 4 2.3 4 5.2V21h-4.2v-6.2c0-1.5-.1-3.2-2-3.2-1.9 0-2.2 1.5-2.2 3.1V21H10z"/></svg>',
+    facebook: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 22v-8.2h2.8l.4-3.3h-3.2V8.4c0-.9.3-1.6 1.6-1.6h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.3v2.4H7.4v3.3h2.8V22z"/></svg>',
+    instagram: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>'
+  };
+
   function footer() {
-    return '<footer class="site-footer"><p>' + esc(t('followUs')) + '</p><div class="social">' +
-      cfg.social.map(function (s) { return '<a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.label) + '</a>'; }).join('') +
-      '</div></footer>';
+    var logo = safeUrl(cfg.organiserLogo);
+    var orgUrl = safeUrl(cfg.organiserUrl);
+    var logoImg = logo ? '<img class="org-logo" src="' + esc(logo) + '" alt="SEMI">' : '';
+    return '<footer class="site-footer">' +
+      (logoImg ? '<p class="org-label">' + esc(t('organizedBy')) + '</p>' +
+        (orgUrl ? '<a href="' + esc(orgUrl) + '" target="_blank" rel="noopener" class="org-link">' + logoImg + '</a>' : logoImg) : '') +
+      '<p class="follow-label">' + esc(t('followUs')) + '</p><div class="social">' +
+      cfg.social.map(function (s) {
+        return '<a class="social-btn" href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + (BRAND_ICONS[s.icon] || '') + '<span>' + esc(s.label) + '</span></a>';
+      }).join('') + '</div>' +
+      (isStandalone() ? '' : '<button type="button" class="a2hs-link" data-a2hs><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>' + esc(t('addToHome')) + '</span></button>') +
+      '</footer>';
+  }
+
+  // "Add to Home Screen" in the footer: use the real install prompt where the
+  // browser offers one (Android Chrome), otherwise show how to do it by hand.
+  function openA2hs(opener) {
+    if (state.installEvent) {
+      var ev = state.installEvent;
+      state.installEvent = null;
+      ev.prompt();
+      ev.userChoice.then(function () { render(true); });
+      return;
+    }
+    var steps = isIOS()
+      ? [t('iosInstall')]
+      : [t('androidInstall'), t('iosInstallLabelled')];
+    showSheet(t('addToHome'),
+      '<div class="sheet-handle" aria-hidden="true"></div>' +
+      '<button type="button" class="sheet-x" data-close aria-label="' + esc(t('close')) + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+      '<div class="a2hs-sheet"><img src="assets/icon-192.png" alt="" width="64" height="64"><h2>' + esc(t('installTitle')) + '</h2>' +
+      '<ul class="a2hs-steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' +
+      '<button type="button" class="btn btn-block" data-close>' + esc(t('close')) + '</button>',
+      opener, 'sponsor-sheet');
+    var x = sheetEl.querySelector('.sheet-x');
+    if (x) x.focus();
   }
 
   function pageProgramme(q) {
@@ -643,6 +682,8 @@
   });
 
   appEl.addEventListener('click', function (e) {
+    var a2hs = e.target.closest('[data-a2hs]');
+    if (a2hs) { openA2hs(a2hs); return; }
     if (e.target.closest('[data-install]') && state.installEvent) {
       var ev = state.installEvent;
       state.installEvent = null;
