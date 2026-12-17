@@ -502,9 +502,28 @@
   // The official interactive floor plan, shown inside the app, with a button
   // to open it on its own (easier to zoom, and a fallback if the site
   // ever stops allowing it to be shown inside other pages).
+  function isPhone() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: 760px), (pointer: coarse)').matches);
+  }
+
+  // Phones: a card that opens SEMI's live floor plan full screen. Phone
+  // browsers block the cookies SEMI's map needs when it sits inside another
+  // site, so an embedded box would stay blank. Computers: the embedded map.
   function liveMapEmbed(url, cls) {
+    var openBtn = '<a class="btn' + (isPhone() ? ' btn-block' : '') + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + icon('map') + esc(t('openFullMap')) + '</a>';
+    if (isPhone()) {
+      var img = safeUrl(setting('map_image'));
+      var preview = img && img.indexOf('map-placeholder') === -1
+        ? '<img src="' + esc(img) + '" alt="' + esc(t('map')) + '" loading="lazy">'
+        : '<div class="map-card-art" aria-hidden="true">' + icon('map') + '</div>';
+      return '<a class="map-open-card" href="' + esc(url) + '" target="_blank" rel="noopener">' +
+          '<div class="map-open-preview">' + preview + '</div>' +
+          '<div class="map-open-text"><strong>' + esc(t('liveMapTitle')) + '</strong><span>' + esc(t('liveMapPhone')) + '</span></div>' +
+        '</a>' +
+        '<div class="map-actions">' + openBtn + '</div>';
+    }
     return '<div class="' + cls + '"><iframe src="' + esc(url) + '" title="' + esc(t('map')) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>' +
-      '<div class="map-actions"><a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(t('openFullMap')) + icon('external') + '</a></div>' +
+      '<div class="map-actions">' + openBtn + '</div>' +
       '<p class="muted center small">' + esc(t('liveMapHint')) + '</p>';
   }
 
