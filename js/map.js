@@ -1,0 +1,263 @@
+/*
+  Interactive floor plan: the floor plan picture with tappable booths,
+  zoom buttons, pinch and drag, double-tap to zoom, and zone labels.
+  Used on the home page, the Exhibition Map page and in full screen.
+*/
+window.FloorMap = (function () {
+  var MIN = 1;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function svg(paths) {
+    return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+  function pos(b) {
+    return 'left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;height:' + b.h + '%';
+  }
+  function swallowNextClick() {
+    function h(e) { e.stopPropagation(); e.preventDefault(); window.removeEventListener('click', h, true); }
+    window.addEventListener('click', h, true);
+    setTimeout(function () { window.removeEventListener('click', h, true); }, 600);
+  }
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+  function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+
+  function create(root, opt) {
+    var L = opt.labels || {};
+    var MAX = opt.maxZoom || 6;
+    var labelFs = 0;
+    root.classList.add('fm');
+    if (opt.full) root.classList.add('fm-full');
+
+    function ctl(name, label, paths) {
+      return '<button type="button" class="fm-btn" data-fm="' + name + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + svg(paths) + '</button>';
+    }
+
+    root.innerHTML =
+      '<div class="fm-view">' +
+        '<div class="fm-content"><img class="fm-img" alt="' + esc(L.map || '') + '" draggable="false"><div class="fm-layer"></div></div>' +
+        '<div class="fm-loading">' + esc(L.loading || 'Loading…') + '</div>' +
+      '</div>' +
+      '<div class="fm-controls">' +
+        ctl('in', L.zoomIn, '<path d="M12 5v14M5 12h14"/>') +
+        ctl('out', L.zoomOut, '<path d="M5 12h14"/>') +
+        ctl('reset', L.reset, '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>') +
+      '</div>' +
+      (opt.onExpand ? '<button type="button" class="fm-expand" data-fm="expand">' + svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + '<span>' + esc(L.expand) + '</span></button>' : '');
+
+    var view = root.querySelector('.fm-view');
+    var content = root.querySelector('.fm-content');
+    var img = root.querySelector('.fm-img');
+    var layer = root.querySelector('.fm-layer');
+    var st = { s: 1, x: 0, y: 0, bw: 0, bh: 0, vw: 0, vh: 0, r: 0.66, ready: false };
+    var pointers = {};
+    var gesture = null;
+    var lastTap = 0;
+    var pendingFocus = null;
+
+    layer.innerHTML =
+      (opt.areas || []).map(function (a) {
+        return '<div class="fm-area" style="' + pos(a) + '"><span>' + esc(a.label) + '</span></div>';
+      }).join('') +
+      (opt.booths || []).map(function (b) {
+        return '<button type="button" class="fm-booth" data-booth="' + esc(b.id) + '" style="' + pos(b) + '" aria-label="' + esc(b.title) + '"><span>' + esc(b.label) + '</span></button>';
+      }).join('');
+
+    img.onload = function () {
+      st.r = (img.naturalHeight / img.naturalWidth) || 0.66;
+      st.ready = true;
+      root.classList.add('fm-ready');
+      layout(true);
+      if (pendingFocus) { focus(pendingFocus); pendingFocus = null; }
+    };
+    img.onerror = function () {
+      root.querySelector('.fm-loading').textContent = L.error || 'The floor plan could not be loaded.';
+    };
+    img.src = opt.image;
+
+    function layout(resetView) {
+      if (!opt.full) {
+        var w = view.clientWidth;
+        view.style.height = Math.round(Math.min(w * st.r, opt.maxHeight || 99999)) + 'px';
+      }
+      st.vw = view.clientWidth;
+      st.vh = view.clientHeight;
+      st.bw = Math.min(st.vw, st.vh / st.r);
+      st.bh = st.bw * st.r;
+      content.style.width = st.bw + 'px';
+      content.style.height = st.bh + 'px';
+      // Size each booth number to fit its own box, in floor plan units, so it
+      // grows with the zoom. Numbers only show once they are big enough to read.
+      var sizes = [];
+      layer.querySelectorAll('.fm-booth').forEach(function (el) {
+        var w = parseFloat(el.style.width) / 100 * st.bw, h = parseFloat(el.style.height) / 100 * st.bh;
+        var chars = Math.max(3, (el.textContent || '').length);
+        var fs = Math.min(w * 0.8 / (chars * 0.66), h * 0.45, 14);
+        el.style.fontSize = fs.toFixed(2) + 'px';
+        sizes.push(fs);
+      });
+      sizes.sort(function (a, b) { return a - b; });
+      labelFs = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 9;
+      if (resetView) st.s = 1;
+      apply(false);
+    }
+
+    function clampAxis(p, size, v) {
+      return size <= v ? (v - size) / 2 : Math.min(0, Math.max(v - size, p));
+    }
+
+    function apply(animate) {
+      st.s = Math.max(MIN, Math.min(MAX, st.s));
+      st.x = clampAxis(st.x, st.bw * st.s, st.vw);
+      st.y = clampAxis(st.y, st.bh * st.s, st.vh);
+      content.classList.toggle('fm-anim', !!animate);
+      content.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.s + ')';
+      root.classList.toggle('fm-zoomed', st.s > 1.01);
+      root.classList.toggle('fm-labels', labelFs * st.s >= 5);
+      root.style.setProperty('--fm-s', st.s);
+    }
+
+    function zoomAt(px, py, ns, animate) {
+      ns = Math.max(MIN, Math.min(MAX, ns));
+      var cx = (px - st.x) / st.s, cy = (py - st.y) / st.s;
+      st.s = ns;
+      st.x = px - cx * ns;
+      st.y = py - cy * ns;
+      apply(animate);
+    }
+
+    function zoomBy(f) { zoomAt(st.vw / 2, st.vh / 2, st.s * f, true); }
+    function reset() { st.s = 1; st.x = 0; st.y = 0; apply(true); }
+
+    // Zoom in on one booth and make it pulse.
+    function focus(id) {
+      if (!st.ready) { pendingFocus = id; return; }
+      var b = (opt.booths || []).filter(function (x) { return x.id === id; })[0];
+      if (!b) return;
+      var ns = Math.min(MAX, 5, Math.max(2.5, Math.min(st.vw * 0.18 / (b.w / 100 * st.bw), st.vh * 0.18 / (b.h / 100 * st.bh))));
+      var cx = (b.x + b.w / 2) / 100 * st.bw, cy = (b.y + b.h / 2) / 100 * st.bh;
+      st.s = ns;
+      st.x = st.vw / 2 - cx * ns;
+      st.y = st.vh / 2 - cy * ns;
+      apply(true);
+      layer.querySelectorAll('.fm-booth').forEach(function (el) {
+        if (el.getAttribute('data-booth') !== id) return;
+        el.classList.remove('fm-hit'); void el.offsetWidth; el.classList.add('fm-hit');
+      });
+    }
+
+    function local(e) {
+      var r = view.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    view.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      pointers[e.pointerId] = local(e);
+      try { view.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      var ids = Object.keys(pointers);
+      if (ids.length === 1) {
+        gesture = { type: 'pan', sx: st.x, sy: st.y, p0: pointers[e.pointerId], moved: false,
+          target: e.target.closest ? e.target.closest('.fm-booth') : null };
+      } else if (ids.length === 2) {
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        gesture = { type: 'pinch', d0: dist(a, b), s0: st.s, m0: mid(a, b), x0: st.x, y0: st.y };
+      }
+    });
+
+    view.addEventListener('pointermove', function (e) {
+      if (!pointers[e.pointerId]) return;
+      pointers[e.pointerId] = local(e);
+      if (!gesture) return;
+      if (gesture.type === 'pan') {
+        var p = pointers[e.pointerId];
+        var dx = p.x - gesture.p0.x, dy = p.y - gesture.p0.y;
+        if (!gesture.moved && Math.abs(dx) + Math.abs(dy) > 6) gesture.moved = true;
+        if (gesture.moved && st.s > 1.01) {
+          st.x = gesture.sx + dx;
+          st.y = gesture.sy + dy;
+          apply(false);
+        }
+      } else {
+        var ids = Object.keys(pointers);
+        if (ids.length < 2) return;
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        var m = mid(a, b);
+        var ns = Math.max(MIN, Math.min(MAX, gesture.s0 * dist(a, b) / gesture.d0));
+        var cx = (gesture.m0.x - gesture.x0) / gesture.s0, cy = (gesture.m0.y - gesture.y0) / gesture.s0;
+        st.s = ns;
+        st.x = m.x - cx * ns;
+        st.y = m.y - cy * ns;
+        apply(false);
+      }
+    });
+
+    function endPointer(e, cancelled) {
+      var g = gesture;
+      delete pointers[e.pointerId];
+      var left = Object.keys(pointers);
+      if (!cancelled && g && g.type === 'pan' && !g.moved && left.length === 0) {
+        if (g.target) {
+          // The phone sends a click right after the tap. Without this, that click
+          // would land on the booth card's dimmed background and close it again.
+          swallowNextClick();
+          if (opt.onBooth) opt.onBooth(g.target.getAttribute('data-booth'));
+        } else {
+          var now = Date.now();
+          if (now - lastTap < 320) {
+            if (st.s > 2.5) reset(); else zoomAt(g.p0.x, g.p0.y, st.s * 2, true);
+            lastTap = 0;
+          } else {
+            lastTap = now;
+          }
+        }
+      }
+      if (left.length === 1 && g && g.type === 'pinch') {
+        gesture = { type: 'pan', sx: st.x, sy: st.y, p0: pointers[left[0]], moved: true, target: null };
+      } else if (left.length === 0) {
+        gesture = null;
+      }
+    }
+    view.addEventListener('pointerup', function (e) { endPointer(e, false); });
+    view.addEventListener('pointercancel', function (e) { endPointer(e, true); });
+
+    // Keyboard users: Enter or Space on a booth opens it.
+    layer.addEventListener('click', function (e) {
+      var b = e.target.closest('.fm-booth');
+      if (b && e.detail === 0 && opt.onBooth) opt.onBooth(b.getAttribute('data-booth'));
+    });
+
+    // Mouse wheel zooms in full screen (or with Ctrl held on the page).
+    view.addEventListener('wheel', function (e) {
+      if (!opt.full && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      var p = local(e);
+      zoomAt(p.x, p.y, st.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), false);
+    }, { passive: false });
+
+    root.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-fm]');
+      if (!c) return;
+      var what = c.getAttribute('data-fm');
+      if (what === 'in') zoomBy(1.6);
+      else if (what === 'out') zoomBy(1 / 1.6);
+      else if (what === 'reset') reset();
+      else if (what === 'expand' && opt.onExpand) opt.onExpand();
+    });
+
+    function onResize() { if (st.ready) layout(false); }
+    window.addEventListener('resize', onResize);
+
+    return {
+      zoomBy: zoomBy,
+      reset: reset,
+      focus: focus,
+      destroy: function () { window.removeEventListener('resize', onResize); }
+    };
+  }
+
+  return { create: create };
+})();
