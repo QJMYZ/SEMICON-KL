@@ -574,7 +574,7 @@
   function render(keepScroll, animate) {
     var route = parseRoute();
     document.documentElement.lang = state.lang === 'zh' ? 'zh-Hans' : state.lang;
-    document.getElementById('brand').textContent = cfg.shortName;
+    document.getElementById('brand-text').textContent = cfg.shortName;
     renderNav(route.name);
     renderNotice();
 
