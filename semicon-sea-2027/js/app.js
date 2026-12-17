@@ -935,7 +935,6 @@
     }
     render(true, true);
     window.scrollTo(0, revisit ? navState.mem[navState.id] : 0);
-    try { appEl.focus({ preventScroll: true }); } catch (err) { /* older browsers */ }
   });
 
   document.addEventListener('visibilitychange', function () {
