@@ -574,7 +574,9 @@
   function render(keepScroll, animate) {
     var route = parseRoute();
     document.documentElement.lang = state.lang === 'zh' ? 'zh-Hans' : state.lang;
-    document.getElementById('brand-text').textContent = cfg.shortName;
+    // Works with both the new header (logo + text) and the older text-only one.
+    var brandText = document.getElementById('brand-text') || document.getElementById('brand');
+    if (brandText) brandText.textContent = cfg.shortName;
     renderNav(route.name);
     renderNotice();
 
