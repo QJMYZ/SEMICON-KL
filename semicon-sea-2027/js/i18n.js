@@ -5,6 +5,10 @@
 */
 window.I18N = {
   en: {
+    iosInstallLabelled: 'On iPhone or iPad: tap the Share button in Safari, then choose "Add to Home Screen".',
+    organizedBy: 'Organized by',
+    addToHome: 'Add to Home Screen',
+    androidInstall: 'On Android: open the browser menu (⋮) and tap "Add to Home screen" or "Install app".',
     openFullMap: 'Open full map',
     liveMapHint: 'Live floor plan from SEMI. Open the full map for easier zooming and booth search.',
     installTitle: 'Add this app to your home screen',
@@ -60,6 +64,10 @@ window.I18N = {
   },
 
   ms: {
+    iosInstallLabelled: 'Di iPhone atau iPad: ketik butang Kongsi di Safari, kemudian pilih "Tambah ke Skrin Utama".',
+    organizedBy: 'Dianjurkan oleh',
+    addToHome: 'Tambah ke Skrin Utama',
+    androidInstall: 'Di Android: buka menu pelayar (⋮) dan ketik "Tambah ke skrin utama" atau "Pasang aplikasi".',
     openFullMap: 'Buka peta penuh',
     liveMapHint: 'Pelan lantai langsung daripada SEMI. Buka peta penuh untuk zum dan carian gerai yang lebih mudah.',
     installTitle: 'Tambah aplikasi ini ke skrin utama',
@@ -115,6 +123,10 @@ window.I18N = {
   },
 
   zh: {
+    iosInstallLabelled: 'iPhone 或 iPad：在 Safari 中点击"分享"按钮，然后选择"添加到主屏幕"。',
+    organizedBy: '主办单位',
+    addToHome: '添加到主屏幕',
+    androidInstall: '安卓手机：打开浏览器菜单（⋮），点击"添加到主屏幕"或"安装应用"。',
     openFullMap: '打开完整平面图',
     liveMapHint: 'SEMI 官方实时展区平面图。打开完整平面图可更方便地缩放和搜索展位。',
     installTitle: '将此应用添加到主屏幕',
