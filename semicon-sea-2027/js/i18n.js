@@ -5,6 +5,13 @@
 */
 window.I18N = {
   en: {
+    iosStep1: 'Open this website in Safari on your iPhone.',
+    iosStep2: 'Tap Share (the square with an upward arrow). Depending on your Safari layout, open the page menu first.',
+    iosStep3: 'Choose Add to Home Screen, then tap Add. If Open as Web App appears, leave it on.',
+    androidStep1: 'Open this website in Chrome on your Android phone.',
+    androidStep2: 'Tap the three-dot menu (⋮), then Add to Home screen or Install app.',
+    androidStep3: 'Follow the confirmation steps to add the app.',
+    a2hsNote: 'If you opened this link inside another app, open it in Safari (iPhone) or Chrome (Android) first.',
     iosInstallLabelled: 'On iPhone or iPad: tap the Share button in Safari, then choose "Add to Home Screen".',
     organizedBy: 'Organized by',
     addToHome: 'Add to Home Screen',
@@ -64,6 +71,13 @@ window.I18N = {
   },
 
   ms: {
+    iosStep1: 'Buka laman web ini dalam Safari di iPhone anda.',
+    iosStep2: 'Ketik Kongsi (segi empat dengan anak panah ke atas). Bergantung pada susun atur Safari anda, buka menu halaman dahulu.',
+    iosStep3: 'Pilih Tambah ke Skrin Utama, kemudian ketik Tambah. Jika Buka sebagai Aplikasi Web dipaparkan, biarkan ia dihidupkan.',
+    androidStep1: 'Buka laman web ini dalam Chrome di telefon Android anda.',
+    androidStep2: 'Ketik menu tiga titik (⋮), kemudian Tambah ke skrin utama atau Pasang aplikasi.',
+    androidStep3: 'Ikut langkah pengesahan untuk menambah aplikasi.',
+    a2hsNote: 'Jika anda membuka pautan ini di dalam aplikasi lain, buka dalam Safari (iPhone) atau Chrome (Android) dahulu.',
     iosInstallLabelled: 'Di iPhone atau iPad: ketik butang Kongsi di Safari, kemudian pilih "Tambah ke Skrin Utama".',
     organizedBy: 'Dianjurkan oleh',
     addToHome: 'Tambah ke Skrin Utama',
@@ -123,6 +137,13 @@ window.I18N = {
   },
 
   zh: {
+    iosStep1: '在 iPhone 上用 Safari 打开本网站。',
+    iosStep2: '点击"分享"（带向上箭头的方框）。根据您的 Safari 布局，可能需要先打开页面菜单。',
+    iosStep3: '选择"添加到主屏幕"，然后点击"添加"。如出现"作为网页 App 打开"，请保持开启。',
+    androidStep1: '在安卓手机上用 Chrome 打开本网站。',
+    androidStep2: '点击三点菜单（⋮），然后选择"添加到主屏幕"或"安装应用"。',
+    androidStep3: '按照确认步骤添加应用。',
+    a2hsNote: '如果您是在其他应用内打开此链接，请先在 Safari（iPhone）或 Chrome（安卓）中打开。',
     iosInstallLabelled: 'iPhone 或 iPad：在 Safari 中点击"分享"按钮，然后选择"添加到主屏幕"。',
     organizedBy: '主办单位',
     addToHome: '添加到主屏幕',
