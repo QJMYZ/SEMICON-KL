@@ -324,28 +324,35 @@
       '</footer>';
   }
 
-  // "Add to Home Screen" in the footer: use the real install prompt where the
-  // browser offers one (Android Chrome), otherwise show how to do it by hand.
+  // "Add to Home Screen" pop-up: iPhone and Android tabs with the steps.
+  // It opens on the tab for the visitor's own phone. On Android Chrome,
+  // where the browser offers it, there is also a one-tap Install button.
   function openA2hs(opener) {
-    if (state.installEvent) {
-      var ev = state.installEvent;
-      state.installEvent = null;
-      ev.prompt();
-      ev.userChoice.then(function () { render(true); });
-      return;
+    var start = isIOS() ? 'ios' : 'android';
+    function tab(key, label) {
+      var on = key === start;
+      return '<button type="button" role="tab" class="a2hs-tab' + (on ? ' on' : '') + '" data-a2hs-tab="' + key + '" aria-selected="' + on + '">' + label + '</button>';
     }
-    var steps = isIOS()
-      ? [t('iosInstall')]
-      : [t('androidInstall'), t('iosInstallLabelled')];
+    function steps(key) {
+      return '<ol class="a2hs-steps">' + [1, 2, 3].map(function (n) {
+        return '<li>' + esc(t(key + 'Step' + n)) + '</li>';
+      }).join('') + '</ol>';
+    }
+    var installBtn = state.installEvent
+      ? '<button type="button" class="btn btn-block a2hs-install" data-install-now>' + esc(t('installBtn')) + '</button>' : '';
     showSheet(t('addToHome'),
       '<div class="sheet-handle" aria-hidden="true"></div>' +
       '<button type="button" class="sheet-x" data-close aria-label="' + esc(t('close')) + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
-      '<div class="a2hs-sheet"><img src="assets/icon-192.png" alt="" width="64" height="64"><h2>' + esc(t('installTitle')) + '</h2>' +
-      '<ul class="a2hs-steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' +
-      '<button type="button" class="btn btn-block" data-close>' + esc(t('close')) + '</button>',
+      '<div class="a2hs-sheet">' +
+        '<h2>' + esc(t('addToHome')) + '</h2>' +
+        '<div class="a2hs-tabs" role="tablist">' + tab('ios', 'iPhone') + tab('android', 'Android') + '</div>' +
+        '<div class="a2hs-panel" data-a2hs-panel="ios"' + (start === 'ios' ? '' : ' hidden') + '>' + steps('ios') + '</div>' +
+        '<div class="a2hs-panel" data-a2hs-panel="android"' + (start === 'android' ? '' : ' hidden') + '>' + steps('android') + installBtn + '</div>' +
+        '<p class="a2hs-note">' + esc(t('a2hsNote')) + '</p>' +
+      '</div>',
       opener, 'sponsor-sheet');
-    var x = sheetEl.querySelector('.sheet-x');
-    if (x) x.focus();
+    var on = sheetEl.querySelector('.a2hs-tab.on');
+    if (on) on.focus();
   }
 
   function pageProgramme(q) {
@@ -661,6 +668,27 @@
       writeStore(LANG_KEY, state.lang);
       closeSheet();
       render(true);
+      return;
+    }
+    var tabBtn = e.target.closest('[data-a2hs-tab]');
+    if (tabBtn) {
+      var key = tabBtn.getAttribute('data-a2hs-tab');
+      sheetEl.querySelectorAll('[data-a2hs-tab]').forEach(function (b) {
+        var on = b === tabBtn;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on);
+      });
+      sheetEl.querySelectorAll('[data-a2hs-panel]').forEach(function (p) {
+        p.hidden = p.getAttribute('data-a2hs-panel') !== key;
+      });
+      return;
+    }
+    if (e.target.closest('[data-install-now]') && state.installEvent) {
+      var ev = state.installEvent;
+      state.installEvent = null;
+      closeSheet();
+      ev.prompt();
+      ev.userChoice.then(function () { render(true); });
       return;
     }
     if (e.target.closest('[data-close]')) closeSheet();
