@@ -53,11 +53,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .brand-logo { height: 22px; width: auto; flex: none; }
 .brand-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.45); flex: none; }
 .brand-text { font-weight: 700; letter-spacing: 0.02em; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Full SEMI | SEMICON Southeast Asia logo. It shrinks on narrow phones so it always fits. */
+.brand-lockup { display: block; height: 28px; width: auto; max-width: 100%; object-fit: contain; }
 @media (max-width: 360px) {
   .brand { gap: 9px; }
   .brand-logo { height: 18px; }
   .brand-divider { height: 18px; }
   .brand-text { font-size: 15px; }
+  .brand-lockup { height: 24px; }
 }
 
 .notice {
@@ -475,3 +478,64 @@ body.map-open { overflow: hidden; }
 .fm:not(.fm-full) .fm-btn { width: 34px; height: 34px; border-radius: 9px; }
 .fm:not(.fm-full) .fm-btn .icon { width: 18px; height: 18px; }
 .fm:not(.fm-full) .fm-expand { right: 8px; bottom: 8px; padding: 7px 12px; font-size: 13px; }
+
+/* ---------- visitor survey ---------- */
+.sv { max-width: 760px; margin: 0 auto; }
+.sv-preview { background: rgba(255, 196, 0, 0.12); border: 1px solid rgba(255, 196, 0, 0.45); color: #ffe08a; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 4px 0 14px; }
+.sv-intro { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: 18px 16px; margin-bottom: 14px; }
+.sv-title { font-size: 22px; line-height: 1.25; margin: 0 0 10px; }
+.sv-desc { margin: 0 0 10px; line-height: 1.5; }
+.sv-note { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
+.sv-reqnote { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.sv-req { color: #ff8a80; }
+.sv-small-title { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.sv-progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 0 0 16px; }
+.sv-progress span { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s ease; }
+.sv-section { font-size: 18px; margin: 0 0 4px; }
+.sv-section-sub { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0 0 6px; word-break: break-word; }
+.sv-page { margin-bottom: 8px; }
+.sv-q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 14px; margin-top: 12px; scroll-margin-top: 80px; }
+.sv-q-error { border-color: #ff8a80; }
+.sv-qtitle { display: flex; gap: 6px; font-weight: 600; line-height: 1.45; margin-bottom: 12px; word-break: break-word; }
+.sv-qtitle a, .sv-section-sub a, .sv-desc a { color: var(--accent); word-break: break-all; }
+.sv-num { color: var(--muted); flex: none; }
+.sv-error { color: #ff8a80; font-size: 13px; margin: 10px 0 0; }
+.sv-input { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+.sv-input:focus { border-color: var(--accent); outline: 2px solid rgba(63, 193, 201, 0.35); outline-offset: 0; }
+textarea.sv-input { resize: vertical; min-height: 100px; line-height: 1.45; }
+.sv-select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+.sv-opts { display: grid; gap: 8px; }
+.sv-opt { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; line-height: 1.4; }
+.sv-opt:has(input:checked) { border-color: var(--accent); background: rgba(63, 193, 201, 0.1); }
+.sv-opt input[type="radio"], .sv-opt input[type="checkbox"], .sv-gopt input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
+.sv-other { flex-wrap: wrap; align-items: center; }
+.sv-other .sv-other-text { flex: 1 1 100%; margin-top: 2px; }
+.sv-grid { display: grid; gap: 10px; }
+.sv-ghead { display: none; }
+.sv-grow { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-grow-miss { border-color: #ff8a80; }
+.sv-grow-title { flex: 1 1 100%; font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+.sv-gopt { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 14px; }
+.sv-gopt:has(input:checked) { border-color: var(--accent); background: rgba(63, 193, 201, 0.12); }
+.sv-gopt input { width: 18px; height: 18px; }
+.sv-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 6px; }
+.sv-actions .btn { justify-content: center; min-width: 120px; }
+.sv-actions .btn[disabled] { opacity: 0.6; }
+.sv-btn2 { background: var(--surface-2); color: var(--text); }
+.sv-pageof { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+.sv-done { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 18px; }
+.sv-done-icon { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: rgba(63, 193, 201, 0.15); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.sv-done-icon svg { width: 30px; height: 30px; }
+.sv-actions-center { justify-content: center; flex-wrap: wrap; }
+@media (min-width: 640px) {
+  .sv-q { padding: 20px 20px; }
+  .sv-ghead { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(var(--cols), minmax(64px, 84px)); align-items: end; gap: 4px; color: var(--muted); font-size: 12px; text-align: center; padding: 0 10px; }
+  .sv-grid { gap: 0; }
+  .sv-grow { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(var(--cols), minmax(64px, 84px)); align-items: center; gap: 4px; border-radius: 0; border-width: 0 0 1px; padding: 10px; background: transparent; }
+  .sv-grow:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
+  .sv-grow-miss { background: rgba(255, 138, 128, 0.08) !important; }
+  .sv-grow-title { margin: 0; font-weight: 500; }
+  .sv-gopt { justify-content: center; border: 0; padding: 8px 0; border-radius: 8px; }
+  .sv-gopt:has(input:checked) { background: transparent; }
+  .sv-gopt-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
