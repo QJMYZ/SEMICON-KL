@@ -1,10 +1,34 @@
 name,tier_en,tier_ms,tier_zh,logo_url,website,order
-Platinum Sponsor,Platinum,Platinum,白金赞助商,,,1
-Gold Sponsor 1,Gold,Emas,金牌赞助商,,,2
-Gold Sponsor 2,Gold,Emas,金牌赞助商,,,3
-Silver Sponsor 1,Silver,Perak,银牌赞助商,,,4
-Silver Sponsor 2,Silver,Perak,银牌赞助商,,,5
-Silver Sponsor 3,Silver,Perak,银牌赞助商,,,6
-Supporting Partner 1,Supporting Partners,Rakan Sokongan,支持伙伴,,,7
-Supporting Partner 2,Supporting Partners,Rakan Sokongan,支持伙伴,,,8
-Supporting Partner 3,Supporting Partners,Rakan Sokongan,支持伙伴,,,9
+Co-organiser,Co-organised by,Dianjurkan bersama oleh,联合主办,,,1
+Supporting Agency 1,Supported by,Disokong oleh,支持单位,,,2
+Supporting Agency 2,Supported by,Disokong oleh,支持单位,,,3
+Strategic Partner 1,Strategic Partners,Rakan Strategik,战略合作伙伴,,,4
+Strategic Partner 2,Strategic Partners,Rakan Strategik,战略合作伙伴,,,5
+Supporting Partner 1,Supporting Partners,Rakan Sokongan,支持伙伴,,,6
+Supporting Partner 2,Supporting Partners,Rakan Sokongan,支持伙伴,,,7
+Supporting Partner 3,Supporting Partners,Rakan Sokongan,支持伙伴,,,8
+Platinum Sponsor,Platinum Sponsor,Penaja Platinum,白金赞助商,,,9
+Gold Sponsor 1,Gold Sponsors,Penaja Emas,金牌赞助商,,,10
+Gold Sponsor 2,Gold Sponsors,Penaja Emas,金牌赞助商,,,11
+Silver Plus Sponsor 1,Silver Plus Sponsors,Penaja Perak Plus,银牌Plus赞助商,,,12
+Silver Plus Sponsor 2,Silver Plus Sponsors,Penaja Perak Plus,银牌Plus赞助商,,,13
+Silver Sponsor 1,Silver Sponsors,Penaja Perak,银牌赞助商,,,14
+Silver Sponsor 2,Silver Sponsors,Penaja Perak,银牌赞助商,,,15
+Silver Sponsor 3,Silver Sponsors,Penaja Perak,银牌赞助商,,,16
+WFD Co-Host,Co-Host for WFD Programs,Hos Bersama Program WFD,人才发展计划联合主办方,,,17
+WFD Strategic Partner,Strategic Partner for WFD Programs,Rakan Strategik Program WFD,人才发展计划战略合作伙伴,,,18
+WFD Sponsor,Workforce Development Sponsor,Penaja Pembangunan Tenaga Kerja,人才发展赞助商,,,19
+TalentCONNECT Sponsor 1,TalentCONNECT Sponsors,Penaja TalentCONNECT,TalentCONNECT 赞助商,,,20
+TalentCONNECT Sponsor 2,TalentCONNECT Sponsors,Penaja TalentCONNECT,TalentCONNECT 赞助商,,,21
+Official Hotel,Official Hotel,Hotel Rasmi,官方合作酒店,,,22
+Supplier Search Co-Host,Supplier Search Program Co-Host,Hos Bersama Program Carian Pembekal,供应商寻源计划联合主办方,,,23
+Supplier Search Partner 1,Supplier Search Program Supporting Partners,Rakan Sokongan Program Carian Pembekal,供应商寻源计划支持伙伴,,,24
+Supplier Search Partner 2,Supplier Search Program Supporting Partners,Rakan Sokongan Program Carian Pembekal,供应商寻源计划支持伙伴,,,25
+VIP Luncheon Sponsor,VIP Luncheon Sponsor,Penaja Jamuan Tengah Hari VIP,贵宾午宴赞助商,,,26
+Welcome Reception Sponsor,Welcome Reception Sponsor,Penaja Majlis Sambutan,欢迎酒会赞助商,,,27
+Networking Night Co-Host,Industry Networking Night Co-Host,Hos Bersama Malam Jaringan Industri,行业交流之夜联合主办方,,,28
+Networking Night Sponsor,Industry Networking Night Sponsor,Penaja Malam Jaringan Industri,行业交流之夜赞助商,,,29
+Golf & Pickleball Sponsor,Golf & Pickleball @SEMICON SEA Sponsor,Penaja Golf & Pickleball @SEMICON SEA,高尔夫与匹克球 @SEMICON SEA 赞助商,,,30
+University 1,STZ Bootcamp Participating Universities,Universiti Peserta Kem Latihan STZ,STZ 训练营参与大学,,,31
+University 2,STZ Bootcamp Participating Universities,Universiti Peserta Kem Latihan STZ,STZ 训练营参与大学,,,32
+University 3,STZ Bootcamp Participating Universities,Universiti Peserta Kem Latihan STZ,STZ 训练营参与大学,,,33
