@@ -415,8 +415,10 @@ main .fm-img { opacity: 1 !important; }
 .fm-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #55645d; font-size: 14px; }
 .fm-ready .fm-loading { display: none; }
 .fm-booth { position: absolute; padding: 0; border: 0; border-radius: 0; background: #fff8df; box-shadow: inset 0 0 0 calc(1px / var(--fm-s, 1)) #6f7566; color: #253424; font-weight: 600; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
-.fm-booth span { flex: none; font-size: inherit; line-height: 1; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; transform: scale(0.2); }
-.fm-booth.fm-rot span { transform: rotate(-90deg) scale(0.2); }
+.fm-booth span { flex: none; font-size: inherit; line-height: 1; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; transform: translate(var(--lx, 0px), var(--ly, 0px)) scale(0.2); }
+.fm-booth.fm-rot span { transform: translate(var(--lx, 0px), var(--ly, 0px)) rotate(-90deg) scale(0.2); }
+/* A booth that sits over part of a bigger booth stays on top. */
+.fm-booth.fm-top { z-index: 3; }
 @media (hover: hover) { .fm-booth:hover { box-shadow: inset 0 0 0 calc(2px / var(--fm-s, 1)) #4caf50; z-index: 1; } }
 .fm-booth:active { background: #f3e5b0; }
 .fm-booth:focus-visible { outline: 2px solid #0b7d84; outline-offset: 1px; }
