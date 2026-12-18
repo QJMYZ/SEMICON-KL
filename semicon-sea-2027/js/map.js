@@ -5,6 +5,7 @@
 */
 window.FloorMap = (function () {
   var MIN = 1;
+  var BASE = 4;
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -87,23 +88,52 @@ window.FloorMap = (function () {
       st.vh = view.clientHeight;
       st.bw = Math.min(st.vw, st.vh / st.r);
       st.bh = st.bw * st.r;
-      content.style.width = st.bw + 'px';
-      content.style.height = st.bh + 'px';
-      // Size each booth number to fit its own box, in floor plan units, so it
-      // grows with the zoom. Numbers only show once they are big enough to read.
-      var sizes = [];
-      layer.querySelectorAll('.fm-booth').forEach(function (el) {
-        var w = parseFloat(el.style.width) / 100 * st.bw, h = parseFloat(el.style.height) / 100 * st.bh;
-        var chars = Math.max(3, (el.textContent || '').length);
-        var fs = Math.min(w * 0.8 / (chars * 0.66), h * 0.45, 14);
-        el.style.fontSize = fs.toFixed(2) + 'px';
-        sizes.push(fs);
-      });
-      sizes.sort(function (a, b) { return a - b; });
-      labelFs = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 9;
+      // The plan is laid out BASE times larger than shown and scaled down, so the
+      // browser's rounding to whole pixels stays invisible when you zoom in.
+      content.style.width = st.bw * BASE + 'px';
+      content.style.height = st.bh * BASE + 'px';
+      sizeLabels();
       if (resetView) st.s = 1;
       apply(false);
     }
+
+    // Booth numbers are shown on every booth, like SEMI's floor plan. Each
+    // number's real width is measured so it fits inside its box with a margin.
+    // All numbers share one size (the typical booth's fit) and only shrink where
+    // a booth is too small. In tall, narrow booths the number turns sideways when
+    // that lets it be clearly bigger. Sizes are in floor plan units, so they grow
+    // with the zoom.
+    var TEXT_K = 5;
+    function sizeLabels() {
+      var booths = layer.querySelectorAll('.fm-booth');
+      if (!booths.length || !st.bw) return;
+      // Measure the text as the browser really draws it: set 100px, read every width, then size.
+      booths.forEach(function (el) { el.classList.remove('fm-rot'); el.style.fontSize = '100px'; });
+      var PAD = 0.68, CAP = 0.55, info = [], sizes = [];
+      booths.forEach(function (el) {
+        var span = el.firstElementChild;
+        var tw = (span ? span.offsetWidth : 0) / 100 || 1;
+        var w = parseFloat(el.style.width) / 100 * st.bw * BASE, h = parseFloat(el.style.height) / 100 * st.bh * BASE;
+        // Digits are about 0.72em tall, so CAP of the box height leaves room above and below.
+        var flat = Math.min(w * PAD / tw, h * CAP / 0.72);
+        var side = Math.min(h * PAD / tw, w * CAP / 0.72);
+        info.push({ el: el, flat: flat, side: side });
+        sizes.push(flat);
+      });
+      sizes.sort(function (a, b) { return a - b; });
+      labelFs = Math.min(sizes.length ? sizes[Math.floor(sizes.length / 2)] : 9 * BASE, 14 * BASE);
+      info.forEach(function (o) {
+        // Numbers stay level like SEMI's plan; they only turn sideways in a booth
+        // too narrow for the shared size, when that makes them clearly bigger.
+        var rot = o.flat < labelFs * 0.8 && o.side > o.flat * 1.3;
+        var fs = Math.min(rot ? o.side : o.flat, labelFs) * 0.98;
+        // Laid out TEXT_K times larger and shrunk back with CSS (scale 0.2), because
+        // browsers draw text of 1 to 3px wider than it measures.
+        o.el.style.fontSize = (fs * TEXT_K).toFixed(2) + 'px';
+        o.el.classList.toggle('fm-rot', rot);
+      });
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { sizeLabels(); });
 
     function clampAxis(p, size, v) {
       return size <= v ? (v - size) / 2 : Math.min(0, Math.max(v - size, p));
@@ -114,10 +144,11 @@ window.FloorMap = (function () {
       st.x = clampAxis(st.x, st.bw * st.s, st.vw);
       st.y = clampAxis(st.y, st.bh * st.s, st.vh);
       content.classList.toggle('fm-anim', !!animate);
-      content.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.s + ')';
+      content.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.s / BASE + ')';
       root.classList.toggle('fm-zoomed', st.s > 1.01);
       root.classList.toggle('fm-labels', labelFs * st.s >= 5);
-      root.style.setProperty('--fm-s', st.s);
+      root.style.setProperty('--fm-s', st.s / BASE);
+      root.style.setProperty('--fm-k', BASE);
     }
 
     function zoomAt(px, py, ns, animate) {

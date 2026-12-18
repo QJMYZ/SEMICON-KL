@@ -609,7 +609,7 @@
     if (mapScriptLoading) return;
     mapScriptLoading = true;
     var s = document.createElement('script');
-    s.src = 'js/map.js?v=20261218a';
+    s.src = 'js/map.js?v=20261218c';
     s.onload = function () { mapScriptLoading = false; if (window.FloorMap) done(); };
     s.onerror = function () { mapScriptLoading = false; };
     document.head.appendChild(s);
