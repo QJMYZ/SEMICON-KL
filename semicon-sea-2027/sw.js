@@ -4,7 +4,7 @@
   up straight away, and only falls back to the saved copy when offline.
   Google Sheet requests are not touched here (js/data.js caches those).
 */
-var CACHE = 'ssea27-v8';
+var CACHE = 'ssea27-v10';
 var SHELL = [
   './',
   './index.html',
@@ -14,8 +14,11 @@ var SHELL = [
   './js/data.js',
   './js/map.js',
   './js/app.js',
+  './js/survey-questions.js',
+  './js/survey.js',
   './assets/banner.png',
   './assets/semi-logo-white.png',
+  './assets/semicon-sea-logo-white.png',
   './assets/icon-192.png',
   './manifest.webmanifest'
 ];
