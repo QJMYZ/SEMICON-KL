@@ -75,7 +75,10 @@
   function setting(key) {
     var rows = (state.data && state.data.settings) || [];
     var map = {};
-    rows.forEach(function (r) { if (r.key) map[r.key.trim()] = r.value; });
+    rows.forEach(function (r) {
+      // The sample floor plan from the template is ignored, so SEMI's real plans in config.js are used.
+      if (r.key && !/map-placeholder/i.test(r.value || '')) map[r.key.trim()] = r.value;
+    });
     var langKey = key + '_' + state.lang;
     return map[langKey] || (state.lang !== 'en' && cfg.defaults[langKey]) || map[key] || cfg.defaults[key] || '';
   }
@@ -598,11 +601,28 @@
       loading: t('loading'), error: t('mapError') };
   }
 
+  // Loads js/map.js on demand, so the map still works if an older
+  // index.html (without the map.js script tag) is deployed.
+  var mapScriptLoading = false;
+  function ensureFloorMap(done) {
+    if (window.FloorMap) { done(); return; }
+    if (mapScriptLoading) return;
+    mapScriptLoading = true;
+    var s = document.createElement('script');
+    s.src = 'js/map.js?v=20261218a';
+    s.onload = function () { mapScriptLoading = false; if (window.FloorMap) done(); };
+    s.onerror = function () { mapScriptLoading = false; };
+    document.head.appendChild(s);
+  }
+
   var inlineMaps = [];
   function mountMaps() {
     inlineMaps.forEach(function (m) { m.destroy(); });
     inlineMaps = [];
-    if (!window.FloorMap) return;
+    if (!window.FloorMap) {
+      if (appEl.querySelector('[data-fm-host]')) ensureFloorMap(mountMaps);
+      return;
+    }
     var cur = currentFloor();
     if (!cur) return;
     appEl.querySelectorAll('[data-fm-host]').forEach(function (host) {
@@ -637,7 +657,7 @@
   // Full screen floor plan, opened by "Expand map" or "Show on map".
   var overlayEl = null, overlayMap = null, overlayPushed = false;
   function openMapOverlay(focusId) {
-    if (!window.FloorMap) return;
+    if (!window.FloorMap) { ensureFloorMap(function () { openMapOverlay(focusId); }); return; }
     if (focusId) {
       var fe = exhibitorRows().filter(function (x) { return x._bid === focusId; })[0];
       if (fe) state.mapFloor = floorOf(fe);
