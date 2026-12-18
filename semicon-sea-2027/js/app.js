@@ -628,8 +628,8 @@
   }
   function ensureSurvey(done) {
     if (window.SurveyForm && window.SURVEY) { done(); return; }
-    loadScript('js/survey-questions.js?v=20261218f', function () {
-      loadScript('js/survey.js?v=20261218f', function () { if (window.SurveyForm && window.SURVEY) done(); });
+    loadScript('js/survey-questions.js?v=20261218g', function () {
+      loadScript('js/survey.js?v=20261218g', function () { if (window.SurveyForm && window.SURVEY) done(); });
     });
   }
 
@@ -670,7 +670,7 @@
     if (mapScriptLoading) return;
     mapScriptLoading = true;
     var s = document.createElement('script');
-    s.src = 'js/map.js?v=20261218f';
+    s.src = 'js/map.js?v=20261218g';
     s.onload = function () { mapScriptLoading = false; if (window.FloorMap) done(); };
     s.onerror = function () { mapScriptLoading = false; };
     document.head.appendChild(s);

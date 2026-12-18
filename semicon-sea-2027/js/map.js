@@ -66,6 +66,7 @@ window.FloorMap = (function () {
       (opt.booths || []).map(function (b) {
         return '<button type="button" class="fm-booth" data-booth="' + esc(b.id) + '" style="' + pos(b) + '" aria-label="' + esc(b.title) + '"><span>' + esc(b.label) + '</span></button>';
       }).join('');
+    markOverlaps();
 
     img.onload = function () {
       st.r = (img.naturalHeight / img.naturalWidth) || 0.66;
@@ -105,6 +106,50 @@ window.FloorMap = (function () {
     // a booth is too small. In tall, narrow booths the number turns sideways when
     // that lets it be clearly bigger. Sizes are in floor plan units, so they grow
     // with the zoom.
+    // Some booths overlap on SEMI's plan (an L-shaped booth with a smaller booth in
+    // its corner, like 1500 and 1525). The smaller booth is drawn on top, and the
+    // bigger booth's number moves to the uncovered part of it where it fits best.
+    function markOverlaps() {
+      var list = opt.booths || [];
+      var els = {};
+      layer.querySelectorAll('.fm-booth').forEach(function (el) { els[el.getAttribute('data-booth')] = el; });
+      var covers = {};
+      for (var i = 0; i < list.length; i++) {
+        for (var j = i + 1; j < list.length; j++) {
+          var a = list[i], b = list[j];
+          var ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+          var iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          if (ix <= 0.02 || iy <= 0.02) continue;
+          var big = a.w * a.h >= b.w * b.h ? a : b, small = big === a ? b : a;
+          if (els[small.id]) els[small.id].classList.add('fm-top');
+          (covers[big.id] = covers[big.id] || []).push(small);
+        }
+      }
+      Object.keys(covers).forEach(function (id) {
+        var A = list.filter(function (x) { return x.id === id; })[0];
+        var el = els[id];
+        if (!A || !el) return;
+        // Candidate areas as fractions of the big booth: the strips beside each covering booth.
+        var cands = [];
+        covers[id].forEach(function (B) {
+          var l = (B.x - A.x) / A.w, r = (B.x + B.w - A.x) / A.w, t = (B.y - A.y) / A.h, btm = (B.y + B.h - A.y) / A.h;
+          if (l > 0.05) cands.push({ x: 0, y: 0, w: Math.min(l, 1), h: 1 });
+          if (r < 0.95) cands.push({ x: Math.max(r, 0), y: 0, w: 1 - Math.max(r, 0), h: 1 });
+          if (t > 0.05) cands.push({ x: 0, y: 0, w: 1, h: Math.min(t, 1) });
+          if (btm < 0.95) cands.push({ x: 0, y: Math.max(btm, 0), w: 1, h: 1 - Math.max(btm, 0) });
+        });
+        // Keep only areas that no covering booth touches.
+        cands = cands.filter(function (c) {
+          return covers[id].every(function (B) {
+            var bx = (B.x - A.x) / A.w, by = (B.y - A.y) / A.h, bw = B.w / A.w, bh = B.h / A.h;
+            var ox = Math.min(c.x + c.w, bx + bw) - Math.max(c.x, bx), oy = Math.min(c.y + c.h, by + bh) - Math.max(c.y, by);
+            return ox <= 0.001 || oy <= 0.001;
+          });
+        });
+        if (cands.length) el._labelRects = cands;
+      });
+    }
+
     var TEXT_K = 5;
     function sizeLabels() {
       var booths = layer.querySelectorAll('.fm-booth');
@@ -115,12 +160,22 @@ window.FloorMap = (function () {
       booths.forEach(function (el) {
         var span = el.firstElementChild;
         var tw = (span ? span.offsetWidth : 0) / 100 || 1;
-        var w = parseFloat(el.style.width) / 100 * st.bw * BASE, h = parseFloat(el.style.height) / 100 * st.bh * BASE;
-        // Digits are about 0.72em tall, so CAP of the box height leaves room above and below.
-        var flat = Math.min(w * PAD / tw, h * CAP / 0.72);
-        var side = Math.min(h * PAD / tw, w * CAP / 0.72);
-        info.push({ el: el, flat: flat, side: side });
-        sizes.push(flat);
+        var bwPx = parseFloat(el.style.width) / 100 * st.bw * BASE, bhPx = parseFloat(el.style.height) / 100 * st.bh * BASE;
+        // A partly covered booth puts its number in the uncovered area where it is biggest.
+        var rects = el._labelRects || [{ x: 0, y: 0, w: 1, h: 1 }];
+        var best = null;
+        rects.forEach(function (r) {
+          var w = r.w * bwPx, h = r.h * bhPx;
+          // Digits are about 0.72em tall, so CAP of the box height leaves room above and below.
+          var flat = Math.min(w * PAD / tw, h * CAP / 0.72);
+          var side = Math.min(h * PAD / tw, w * CAP / 0.72);
+          var score = Math.max(flat, side * 0.9);
+          if (!best || score > best.score) best = { flat: flat, side: side, score: score, r: r };
+        });
+        el.style.setProperty('--lx', ((best.r.x + best.r.w / 2 - 0.5) * bwPx).toFixed(2) + 'px');
+        el.style.setProperty('--ly', ((best.r.y + best.r.h / 2 - 0.5) * bhPx).toFixed(2) + 'px');
+        info.push({ el: el, flat: best.flat, side: best.side });
+        if (!el._labelRects) sizes.push(best.flat);
       });
       sizes.sort(function (a, b) { return a - b; });
       labelFs = Math.min(sizes.length ? sizes[Math.floor(sizes.length / 2)] : 9 * BASE, 14 * BASE);
