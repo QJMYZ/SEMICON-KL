@@ -46,9 +46,13 @@ window.APP_CONFIG = {
   // (for example venue_city_ms).
   defaults: {
     banner_image: 'assets/banner.png',
-    map_image: 'https://expo.semi.org/southeastasia2027/images/booth/Map670Event189.gif',
+    // Floor plans are kept in the assets folder, because SEMI's server blocks phones
+    // from loading its pictures inside other websites. map_fallback is tried if a file is missing.
+    map_image: 'assets/Map670Event189.gif',
+    map_fallback: 'https://expo.semi.org/southeastasia2027/images/booth/Map670Event189.gif',
     map_label: 'Hall 1 – 4 · Level 1',
-    map_image_2: 'https://expo.semi.org/southeastasia2027/images/booth/Map671Event189.gif',
+    map_image_2: 'assets/Map671Event189.gif',
+    map_fallback_2: 'https://expo.semi.org/southeastasia2027/images/booth/Map671Event189.gif',
     map_label_2: 'Hall 5 – 8 · Level 2',
     // Official interactive floor plan. Leave empty to show map_image instead.
     live_map_url: 'https://expo.semi.org/southeastasia2027/Public/EventMap.aspx?ID=33543&ShAvailable=1',

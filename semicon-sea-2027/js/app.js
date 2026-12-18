@@ -76,8 +76,11 @@
     var rows = (state.data && state.data.settings) || [];
     var map = {};
     rows.forEach(function (r) {
-      // The sample floor plan from the template is ignored, so SEMI's real plans in config.js are used.
-      if (r.key && !/map-placeholder/i.test(r.value || '')) map[r.key.trim()] = r.value;
+      // The sample floor plan from the template, and links straight to SEMI's floor plan
+      // pictures (which phones cannot load because of SEMI's bot protection), are ignored,
+      // so the copies in the assets folder set in config.js are used.
+      var v = r.value || '';
+      if (r.key && !/map-placeholder/i.test(v) && !/expo\.semi\.org\/.*\/images\/booth\//i.test(v)) map[r.key.trim()] = v;
     });
     var langKey = key + '_' + state.lang;
     return map[langKey] || (state.lang !== 'en' && cfg.defaults[langKey]) || map[key] || cfg.defaults[key] || '';
@@ -552,7 +555,7 @@
     for (var n = 1; n <= 4; n++) {
       var sfx = n === 1 ? '' : '_' + n;
       var img = safeUrl(setting('map_image' + sfx));
-      if (img) out.push({ n: n, image: img, label: setting('map_label' + sfx) || (t('map') + ' ' + n) });
+      if (img) out.push({ n: n, image: img, fallback: safeUrl(setting('map_fallback' + sfx)), label: setting('map_label' + sfx) || (t('map') + ' ' + n) });
     }
     return out;
   }
@@ -609,7 +612,7 @@
     if (mapScriptLoading) return;
     mapScriptLoading = true;
     var s = document.createElement('script');
-    s.src = 'js/map.js?v=20261218c';
+    s.src = 'js/map.js?v=20261218d';
     s.onload = function () { mapScriptLoading = false; if (window.FloorMap) done(); };
     s.onerror = function () { mapScriptLoading = false; };
     document.head.appendChild(s);
@@ -628,7 +631,7 @@
     appEl.querySelectorAll('[data-fm-host]').forEach(function (host) {
       var tall = host.classList.contains('fm-host-tall');
       inlineMaps.push(window.FloorMap.create(host, {
-        image: cur.image, booths: mapBooths(cur.n), areas: mapAreas(cur.n), labels: mapLabels(), maxZoom: 10,
+        image: cur.image, fallback: cur.fallback, booths: mapBooths(cur.n), areas: mapAreas(cur.n), labels: mapLabels(), maxZoom: 10,
         maxHeight: tall ? Math.max(300, window.innerHeight - 330) : Math.round(window.innerHeight * 0.6),
         onBooth: function (id) { openBoothSheet(id, host); },
         onExpand: function () { openMapOverlay(); }
@@ -680,7 +683,7 @@
       body.innerHTML = '';
       body.className = 'fm-overlay-body';
       overlayMap = window.FloorMap.create(body, {
-        full: true, image: fl.image, booths: mapBooths(fl.n), areas: mapAreas(fl.n), labels: mapLabels(), maxZoom: 10,
+        full: true, image: fl.image, fallback: fl.fallback, booths: mapBooths(fl.n), areas: mapAreas(fl.n), labels: mapLabels(), maxZoom: 10,
         onBooth: function (id) { openBoothSheet(id, overlayEl.querySelector('.fm-close')); }
       });
     }

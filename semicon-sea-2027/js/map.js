@@ -75,6 +75,8 @@ window.FloorMap = (function () {
       if (pendingFocus) { focus(pendingFocus); pendingFocus = null; }
     };
     img.onerror = function () {
+      // Try the backup address once (for example SEMI's own copy) before giving up.
+      if (opt.fallback && img.getAttribute('src') !== opt.fallback) { img.src = opt.fallback; return; }
       root.querySelector('.fm-loading').textContent = L.error || 'The floor plan could not be loaded.';
     };
     img.src = opt.image;
