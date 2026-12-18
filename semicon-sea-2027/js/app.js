@@ -267,7 +267,10 @@
   /* ---------- pages ---------- */
 
   function pageHome() {
-    var survey = safeUrl(setting('survey_url'));
+    // The built-in survey is used once it is connected to a responses sheet, or when
+    // no outside survey link (survey_url) is set. Otherwise the tile opens survey_url.
+    var surveyUrl = safeUrl(setting('survey_url'));
+    var surveyOut = surveyUrl && !surveyEndpoint();
     var tiles = [
       { href: '#/programme', icon: 'programme', label: t('programme') },
       { href: '#/speakers', icon: 'speakers', label: t('speakers') },
@@ -275,7 +278,7 @@
       { href: '#/sponsors', icon: 'sponsors', label: t('sponsors') },
       { href: '#/venue', icon: 'venue', label: t('venue') },
       { href: '#/my-schedule', icon: 'schedule', label: t('mySchedule') },
-      { href: survey, icon: 'survey', label: t('survey'), external: true, disabled: !survey },
+      { href: surveyOut ? surveyUrl : '#/survey', icon: 'survey', label: t('survey'), external: !!surveyOut },
       { href: '#/map', icon: 'map', label: t('map') }
     ];
 
@@ -604,6 +607,61 @@
       loading: t('loading'), error: t('mapError') };
   }
 
+  /* ---------- visitor survey ---------- */
+
+  // The Apps Script web app address that saves responses (Settings tab: survey_endpoint).
+  function surveyEndpoint() {
+    var u = setting('survey_endpoint') || (cfg.survey && cfg.survey.endpoint) || '';
+    return /^https:\/\/script\.google(usercontent)?\.com\//.test(u) ? u : '';
+  }
+
+  var scriptLoads = {};
+  function loadScript(src, done) {
+    if (scriptLoads[src] === true) { done(); return; }
+    if (scriptLoads[src]) { scriptLoads[src].push(done); return; }
+    scriptLoads[src] = [done];
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function () { var cbs = scriptLoads[src]; scriptLoads[src] = true; cbs.forEach(function (f) { f(); }); };
+    s.onerror = function () { delete scriptLoads[src]; };
+    document.head.appendChild(s);
+  }
+  function ensureSurvey(done) {
+    if (window.SurveyForm && window.SURVEY) { done(); return; }
+    loadScript('js/survey-questions.js?v=20261218f', function () {
+      loadScript('js/survey.js?v=20261218f', function () { if (window.SurveyForm && window.SURVEY) done(); });
+    });
+  }
+
+  function pageSurvey() {
+    return backLink('#/') + '<div data-survey-host><div class="sk sk-line"></div><div class="sk sk-line short"></div></div>';
+  }
+
+  function surveyLabels() {
+    var keys = ['required', 'other', 'otherPlaceholder', 'enterAnswer', 'selectAnswer', 'requiredMsg', 'emailMsg', 'gridMsg',
+      'otherMsg', 'notConnected', 'back', 'next', 'submit', 'sending', 'pageOf', 'savedOffline', 'notSent', 'backHome', 'another'];
+    var out = {};
+    keys.forEach(function (k) { out[k] = t('sv' + k.charAt(0).toUpperCase() + k.slice(1)); });
+    return out;
+  }
+
+  function mountSurvey() {
+    var host = appEl.querySelector('[data-survey-host]');
+    if (!host) return;
+    ensureSurvey(function () {
+      if (!host.isConnected) return;
+      window.SurveyForm.mount(host, { endpoint: surveyEndpoint(), lang: state.lang, labels: surveyLabels() });
+    });
+  }
+
+  // Responses saved while offline are sent the next time the app opens.
+  function flushSurveyQueue() {
+    var waiting = false;
+    try { waiting = !!localStorage.getItem('ssea_survey_queue'); } catch (e) { /* ignore */ }
+    var ep = surveyEndpoint();
+    if (waiting && ep) ensureSurvey(function () { window.SurveyForm.flush(ep); });
+  }
+
   // Loads js/map.js on demand, so the map still works if an older
   // index.html (without the map.js script tag) is deployed.
   var mapScriptLoading = false;
@@ -612,7 +670,7 @@
     if (mapScriptLoading) return;
     mapScriptLoading = true;
     var s = document.createElement('script');
-    s.src = 'js/map.js?v=20261218d';
+    s.src = 'js/map.js?v=20261218f';
     s.onload = function () { mapScriptLoading = false; if (window.FloorMap) done(); };
     s.onerror = function () { mapScriptLoading = false; };
     document.head.appendChild(s);
@@ -822,7 +880,7 @@
   }
 
   var NAV = [
-    { key: 'home', href: '#/', icon: 'home', label: 'home', match: ['home', 'map', 'sponsors', 'venue'] },
+    { key: 'home', href: '#/', icon: 'home', label: 'home', match: ['home', 'map', 'sponsors', 'venue', 'survey'] },
     { key: 'programme', href: '#/programme', icon: 'programme', label: 'programme', match: ['programme', 'session'] },
     { key: 'speakers', href: '#/speakers', icon: 'speakers', label: 'speakers', match: ['speakers', 'speaker'] },
     { key: 'exhibitors', href: '#/exhibitors', icon: 'exhibitors', label: 'exhibitors', match: ['exhibitors'] },
@@ -857,8 +915,10 @@
   function render(keepScroll, animate) {
     var route = parseRoute();
     document.documentElement.lang = state.lang === 'zh' ? 'zh-Hans' : state.lang;
-    // Works with both the new header (logo + text) and the older text-only one.
-    var brandText = document.getElementById('brand-text') || document.getElementById('brand');
+    // Only the older text headers get the event name written in; the logo header is left alone.
+    var brandText = document.getElementById('brand-text');
+    var brandLink = document.getElementById('brand');
+    if (!brandText && brandLink && !brandLink.querySelector('img')) brandText = brandLink;
     if (brandText) brandText.textContent = cfg.shortName;
     renderNav(route.name);
     renderNotice();
@@ -883,6 +943,7 @@
       case 'my-schedule': html = pageMySchedule(); break;
       case 'map': html = pageMap(); break;
       case 'map-editor': html = pageMapEditor(); break;
+      case 'survey': html = pageSurvey(); break;
       default: html = pageNotFound();
     }
     appEl.innerHTML = html;
@@ -1143,6 +1204,7 @@
     if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
     mountMaps();
     mountMapEditor();
+    mountSurvey();
   }
   appEl.addEventListener('animationend', function (e) { if (e.target === appEl) appEl.classList.remove('page-enter'); });
   appEl.addEventListener('load', function (e) { if (e.target.tagName === 'IMG') e.target.classList.add('loaded'); }, true);
@@ -1201,6 +1263,7 @@
     return window.DataStore.loadAll().then(function (data) {
       state.data = data;
       render(true);
+      flushSurveyQueue();
     });
   }
 
@@ -1230,7 +1293,8 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !state.data) return;
     if (Date.now() - state.data.loadedAt > cfg.refreshMinutes * 60000) {
-      window.DataStore.loadAll().then(function (data) { state.data = data; render(true); });
+      // Fresh data is loaded quietly while someone is filling in the survey, so the form is not redrawn.
+      window.DataStore.loadAll().then(function (data) { state.data = data; if (parseRoute().name !== 'survey') render(true); });
     }
   });
 
